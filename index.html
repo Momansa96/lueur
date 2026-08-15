@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Lueur</title>
+    <meta name="description" content="Un espace pour poser ce que tu traverses." />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1B1F27" />
+
+    <!-- iOS ignore le manifest pour l'icone d'ecran d'accueil : ce lien est obligatoire.
+         Sans lui, l'ajout a l'ecran d'accueil - qui conditionne la survie du journal
+         (D-001) - produit une icone generique de capture d'ecran. -->
+    <link rel="apple-touch-icon" href="/icones/icone-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icones/icone-192.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

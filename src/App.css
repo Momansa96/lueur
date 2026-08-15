@@ -1,0 +1,36 @@
+.app {
+  max-width: var(--lueur-measure);
+  margin: 0 auto;
+  padding: 24px var(--lueur-gap) 48px;
+}
+
+.app__lead {
+  color: var(--lueur-text-soft);
+}
+
+.app__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0 0 var(--lueur-gap);
+}
+
+.app__facts dt {
+  color: var(--lueur-text-soft);
+}
+
+.app__facts dd {
+  margin: 0;
+}
+
+.app__hint {
+  color: var(--lueur-text-soft);
+  font-size: 0.9rem;
+  margin: 12px 0 0;
+}
+
+.app__failure {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  word-break: break-word;
+}
