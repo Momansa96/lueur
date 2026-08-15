@@ -1,0 +1,10 @@
+dist
+coverage
+node_modules
+package-lock.json
+public/icones
+
+# Prose en francais, dont les retours a la ligne sont poses a la main pour rester
+# lisibles en diff. Prettier les reflowerait a chaque passage.
+docs
+CLAUDE.md

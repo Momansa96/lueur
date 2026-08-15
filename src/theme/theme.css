@@ -1,0 +1,96 @@
+/*
+ * Jetons de theme.
+ *
+ * Contraintes de conception, pas de gout : aucun degrade, aucun emoji, aucune
+ * couleur qui dramatise. Les contrastes texte/fond sont tenus au-dessus de 4,5:1
+ * dans les deux modes - une part importante du public consultera l'application de
+ * nuit, sur un ecran bas de gamme.
+ */
+
+:root {
+  --lueur-background: #f6f4f1;
+  --lueur-surface: #ffffff;
+  --lueur-border: #e2ddd6;
+  --lueur-text: #1c2027;
+  --lueur-text-soft: #59616e;
+  --lueur-accent: #2f6f6b;
+  --lueur-accent-text: #ffffff;
+  --lueur-warning-surface: #fdf6e6;
+  --lueur-warning-border: #d9c48a;
+  --lueur-warning-text: #6b5310;
+
+  --lueur-radius: 12px;
+  --lueur-gap: 16px;
+  --lueur-measure: 34rem;
+
+  --lueur-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lueur-line-height: 1.55;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lueur-background: #14171c;
+    --lueur-surface: #1b1f27;
+    --lueur-border: #2a303b;
+    --lueur-text: #e9e7e3;
+    --lueur-text-soft: #a3abb8;
+    --lueur-accent: #6fb3ac;
+    --lueur-accent-text: #102422;
+    --lueur-warning-surface: #241f14;
+    --lueur-warning-border: #5c4a22;
+    --lueur-warning-text: #e2cd96;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--lueur-background);
+  color: var(--lueur-text);
+  font-family: var(--lueur-font);
+  line-height: var(--lueur-line-height);
+  /* Zone sure des ecrans a encoche : l'application tourne en plein ecran une fois
+     installee, sans barre de navigateur pour absorber les marges. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lueur-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

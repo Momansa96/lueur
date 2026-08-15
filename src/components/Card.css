@@ -1,0 +1,21 @@
+.card {
+  background: var(--lueur-surface);
+  border: 1px solid var(--lueur-border);
+  border-radius: var(--lueur-radius);
+  padding: var(--lueur-gap);
+  margin-bottom: var(--lueur-gap);
+}
+
+.card--warning {
+  background: var(--lueur-warning-surface);
+  border-color: var(--lueur-warning-border);
+  color: var(--lueur-warning-text);
+}
+
+.card__title {
+  color: inherit;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}

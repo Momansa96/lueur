@@ -1,0 +1,22 @@
+.button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--lueur-radius);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--lueur-accent);
+  color: var(--lueur-accent-text);
+}
+
+.button--quiet {
+  background: transparent;
+  border-color: var(--lueur-border);
+  color: var(--lueur-text);
+}
+
+.button[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
