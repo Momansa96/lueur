@@ -217,16 +217,21 @@ publique.
 
 ## Conventions d'écriture
 
+**Projet personnel, pas un projet Sprintalys.** Les conventions Sprintalys importées par le
+`CLAUDE.md` global ne s'appliquent pas ici : ni GitLab, ni tickets, ni jalons d'outil, ni
+consultation d'un agent avant de décider. **Pas d'issues GitHub** : une PR ne référence
+rien, `Closes #N` n'a pas lieu d'être. Le suivi tient dans `docs/` et dans l'historique
+git. Ne pas rajouter de cérémonie.
+
 - **Identifiants de code en anglais** (`readPreference`, `useDisplayMode`, `SCHEMA_VERSION`),
-  **tout le reste en français** : commentaires, commits, issues, documents. Les valeurs
+  **tout le reste en français** : commentaires, commits, documents. Les valeurs
   d'énumération métier restent en français quand elles viennent des documents
   (`en_revue`, `publie`, `bloque`).
 - **Fichiers** : composants et écrans en `PascalCase`, le reste en `kebab-case`. Tests dans
   `__tests__/<sujet>.test.ts`.
 - **Commits en français, le pourquoi avant le quoi.** Le diff dit déjà ce qui change.
 - **Branches** : `feat/`, `fix/`, `chore/`, `docs/`, nommées en français et explicites —
-  `feat/check-in-humeur-fuseau-local`, pas `fix/bug-2`. Une pull request référence son
-  issue par `Closes #N`.
+  `feat/check-in-humeur-fuseau-local`, pas `fix/bug-2`.
 - **Jamais de merge sans accord explicite** nommant la pull request concernée. Un accord
   vaut pour une PR, jamais pour une série.
 - **Pas de version dans un nom de fichier** — pas de `ScreenV2`. On remplace, on ne
