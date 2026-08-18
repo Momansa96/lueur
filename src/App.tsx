@@ -1,125 +1,99 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button } from './components/Button'
-import { Card } from './components/Card'
-import { useStorageAtRisk } from './hooks/useDisplayMode'
-import { SCHEMA_VERSION } from './storage/migrations'
-import { readPreference, writePreference } from './storage/preferences'
-import { requestPersistentStorage, type PersistenceState } from './storage/persistence'
+import { useRoute } from './navigation/useRoute'
+import { ROUTE_TITLES, type Route } from './navigation/routes'
+import { HomeScreen } from './screens/HomeScreen'
+import { JournalScreen } from './screens/JournalScreen'
+import { JournalHistoryScreen } from './screens/JournalHistoryScreen'
+import { MoodScreen } from './screens/MoodScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { OnboardingScreen } from './screens/OnboardingScreen'
+import { readSettings, writeSettings } from './storage/settings'
+import { requestPersistentStorage } from './storage/persistence'
 import './App.css'
 
-const LAST_OPENED_KEY = 'last-opened'
+/** Les reglages sont a un clic depuis n'importe quel ecran, via cette barre. */
+const NAV_ROUTES: Route[] = ['accueil', 'journal', 'humeur', 'reglages']
 
-/**
- * Ecran de verification du jalon 0.
- *
- * Il n'a pas vocation a survivre au jalon 1 : il existe pour prouver de bout en
- * bout ce que le jalon 0 promet - la base s'ouvre, la migration s'applique, une
- * valeur ecrite se relit apres redemarrage du telephone, et le mode d'affichage est
- * correctement detecte.
- */
 export function App() {
-  const storageAtRisk = useStorageAtRisk()
-  const [persistence, setPersistence] = useState<PersistenceState | null>(null)
-  const [lastOpened, setLastOpened] = useState<string | null | undefined>(undefined)
+  const { route, navigate } = useRoute()
+  const [onboarded, setOnboarded] = useState<boolean | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-
-    const load = async () => {
-      try {
-        const [state, stored] = await Promise.all([
-          requestPersistentStorage(),
-          readPreference<string>(LAST_OPENED_KEY),
-        ])
-        if (cancelled) return
-        setPersistence(state)
-        setLastOpened(stored ?? null)
-      } catch (cause) {
-        if (cancelled) return
-        // La base est la source de verite du produit : si elle ne s'ouvre pas, le
-        // dire au lieu d'afficher un ecran vide qui laisserait croire a une base saine.
-        setFailure(cause instanceof Error ? cause.message : String(cause))
-      }
+    const start = async () => {
+      // Demande de stockage persistant au premier lancement. Elle echoue sans
+      // consequence la ou elle n'est pas honoree : ce n'est pas un prerequis.
+      void requestPersistentStorage()
+      const settings = await readSettings()
+      setOnboarded(settings.onboarded)
     }
 
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const recordVisit = useCallback(async () => {
-    const stamp = new Date().toISOString()
-    try {
-      // L'etat n'est mis a jour qu'apres validation de la transaction : afficher la
-      // valeur avant confirmation reviendrait a annoncer une ecriture qui n'a pas eu lieu.
-      await writePreference(LAST_OPENED_KEY, stamp)
-      setLastOpened(stamp)
-      setFailure(null)
-    } catch (cause) {
+    void start().catch((cause: unknown) => {
       setFailure(cause instanceof Error ? cause.message : String(cause))
-    }
+      // Sans reglages lisibles, on montre l'accueil plutot qu'un ecran vide : la
+      // personne doit pouvoir utiliser l'application meme si cette lecture echoue.
+      setOnboarded(true)
+    })
   }, [])
+
+  const finishOnboarding = useCallback(async () => {
+    try {
+      const settings = await readSettings()
+      await writeSettings({ ...settings, onboarded: true })
+    } catch {
+      // L'ecran d'accueil se reaffichera au prochain lancement, ce qui est sans
+      // gravite. Bloquer l'entree dans l'application le serait davantage.
+    }
+    setOnboarded(true)
+  }, [])
+
+  if (onboarded === null) {
+    return <main className="app" />
+  }
+
+  if (!onboarded) {
+    return (
+      <main className="app">
+        <OnboardingScreen onDone={() => void finishOnboarding()} />
+      </main>
+    )
+  }
 
   return (
-    <main className="app">
-      <h1>Lueur</h1>
-      <p className="app__lead">
-        Socle technique du jalon 0. Aucune fonctionnalité du produit n&apos;est encore implémentée.
-      </p>
+    <>
+      <main className="app">
+        {failure !== null && <p className="screen__failure">{failure}</p>}
+        {renderRoute(route, navigate)}
+      </main>
 
-      {storageAtRisk && (
-        <Card tone="warning" title="Cette application n'est pas installée">
-          <p>
-            Sur iPhone et iPad, le navigateur peut effacer les données enregistrées ici après sept
-            jours sans ouverture. Pour les conserver, ajoute Lueur à ton écran d&apos;accueil :
-            bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».
-          </p>
-        </Card>
-      )}
-
-      <Card title="Stockage local">
-        <dl className="app__facts">
-          <dt>Version du schéma</dt>
-          <dd>{SCHEMA_VERSION}</dd>
-
-          <dt>Stockage persistant</dt>
-          <dd>{persistence === null ? 'vérification…' : describePersistence(persistence)}</dd>
-
-          <dt>Dernière visite enregistrée</dt>
-          <dd>{describeLastOpened(lastOpened)}</dd>
-        </dl>
-
-        <Button onClick={() => void recordVisit()}>Enregistrer cette visite</Button>
-        <p className="app__hint">
-          Enregistre, ferme complètement l&apos;application, rouvre-la : la date doit être encore
-          là.
-        </p>
-      </Card>
-
-      {failure !== null && (
-        <Card tone="warning" title="Le stockage local n'a pas répondu">
-          <p className="app__failure">{failure}</p>
-        </Card>
-      )}
-    </main>
+      <nav className="tabbar" aria-label="Navigation principale">
+        {NAV_ROUTES.map((candidate) => (
+          <button
+            key={candidate}
+            type="button"
+            className={`tabbar__item ${route === candidate ? 'tabbar__item--active' : ''}`}
+            aria-current={route === candidate ? 'page' : undefined}
+            onClick={() => navigate(candidate)}
+          >
+            {ROUTE_TITLES[candidate]}
+          </button>
+        ))}
+      </nav>
+    </>
   )
 }
 
-function describePersistence(state: PersistenceState): string {
-  switch (state) {
-    case 'granted':
-      return 'accordé'
-    case 'refused':
-      return 'refusé par le navigateur'
-    case 'unsupported':
-      return 'non géré par ce navigateur'
+function renderRoute(route: Route, navigate: (route: Route) => void) {
+  switch (route) {
+    case 'accueil':
+      return <HomeScreen navigate={navigate} />
+    case 'journal':
+      return <JournalScreen navigate={navigate} />
+    case 'historique':
+      return <JournalHistoryScreen navigate={navigate} />
+    case 'humeur':
+      return <MoodScreen />
+    case 'reglages':
+      return <SettingsScreen />
   }
-}
-
-function describeLastOpened(value: string | null | undefined): string {
-  if (value === undefined) return 'lecture…'
-  if (value === null) return 'aucune'
-  return new Date(value).toLocaleString('fr-FR')
 }
