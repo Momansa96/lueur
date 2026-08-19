@@ -1,12 +1,13 @@
 {
   // Solution TypeScript. `tsc -b` construit toutes les cibles referencees.
   //
-  // Deux cibles a ce stade. Les deux autres prevues au plan de developpement
-  // arrivent avec leur premier module reellement utilise :
-  //   - `shared/`  au jalon 3 (filtrage de contenu, une implementation deux appels)
-  //   - `backend/` au jalon 2
-  // Une cible pointant sur un dossier vide ne compile pas, et un module qui n'est
-  // importe nulle part n'existe pas.
+  // Trois cibles. `shared/` recevra la sienne au jalon 3, avec son premier module
+  // reellement utilise : une cible pointant sur un dossier vide ne compile pas, et
+  // un module qui n'est importe nulle part n'existe pas.
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.backend.json" }
+  ]
 }
