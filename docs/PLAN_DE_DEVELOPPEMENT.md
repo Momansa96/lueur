@@ -339,12 +339,12 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 **Objectif** : le rappel doux, sans dépendre du Web Push.
 
 - **Rappel in-app au lancement** : fonctionne partout, y compris sur iOS non installé.
-  C'est le mécanisme retenu pour le MVP (§5.2 de la revue).
-- Paramètres de notification déjà livrés au J1, complétés ici. **Attention** : ils sont
-  enregistrés mais lus par personne depuis le J1, et l'écran des réglages annonçait un
-  rappel qui n'existait pas. Le texte a été corrigé le 19 août 2026 pour dire l'état réel ;
-  **il se remet en même temps que le rappel, dans le même commit** — sinon l'application
-  recommencera à promettre ce qu'elle ne fait pas, dans l'autre sens.
+  C'est le mécanisme retenu pour le MVP (§5.2 de la revue). **Fait le 19 août 2026** —
+  `src/utils/reminder.ts`, affiché par l'accueil, écarté pour la journée d'un bouton. Il ne
+  se déclenche qu'à l'ouverture de l'application : la limite est structurelle et assumée.
+- Paramètres de notification livrés au J1. Ils sont restés lus par personne jusqu'au
+  19 août 2026, l'écran des réglages annonçant entre-temps un rappel qui n'existait pas —
+  corrigé, puis remis en même temps que le rappel, dans le même commit.
 - Web Push (VAPID) **optionnel**, seulement si le reste est stable : abonnement lié au
   compte, planificateur côté serveur tenant compte du fuseau de chaque utilisateur — le
   `notif_hour` seul est un bug garanti (§3 de la revue).

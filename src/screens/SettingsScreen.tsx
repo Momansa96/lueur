@@ -82,19 +82,11 @@ export function SettingsScreen({ navigate }: SettingsScreenProps) {
     <section className="screen">
       <h1>Réglages</h1>
 
-      {/* Le reglage s'enregistre, mais rien ne le lit encore : le rappel lui-meme
-          arrive au jalon 5. Le texte le dit, plutot que d'annoncer un rappel qui
-          ne viendra pas - quelqu'un qui regle 20 h et n'obtient rien n'en conclut
-          pas que la fonction n'existe pas, il en conclut que l'application est
-          cassee. La phrase se remet en meme temps que le rappel, pas apres. */}
       <Card title="Rappel">
         <p className="screen__hint">
-          Ton choix est enregistré sur ce téléphone, mais le rappel n&apos;est pas encore en place :
-          rien ne s&apos;affichera pour l&apos;instant.
-        </p>
-        <p className="screen__hint">
-          Quand il le sera, il apparaîtra à l&apos;ouverture de Lueur. Aucune notification ne
-          sortira de l&apos;application.
+          Le rappel apparaît sur l&apos;accueil, à l&apos;ouverture de Lueur. Aucune notification ne
+          sortira de l&apos;application, et rien ne s&apos;affiche si tu es déjà passé
+          aujourd&apos;hui.
         </p>
 
         <label className="screen__switch">

@@ -1,0 +1,15 @@
+/*
+ * Le rappel se lit avant le reste de l'accueil sans crier : ni couleur d'alerte,
+ * ni bordure epaisse. Ce qu'il propose est une invitation, et une invitation qui
+ * hurle se referme sans etre lue.
+ */
+.reminder__hint {
+  color: var(--lueur-text-soft);
+}
+
+.reminder__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: var(--lueur-gap);
+}

@@ -2,9 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { MoodPicker } from '../components/MoodPicker'
+import { ReminderNotice } from '../components/ReminderNotice'
 import { useStorageAtRisk } from '../hooks/useDisplayMode'
 import { readCheckin, readAllCheckins, saveCheckin, type MoodLevel } from '../storage/mood'
+import { readSettings } from '../storage/settings'
+import { readReminderDismissal, writeReminderDismissal } from '../storage/reminder'
 import { localDay } from '../utils/local-day'
+import { shouldRemind } from '../utils/reminder'
 import { currentStreak, describeStreak } from '../utils/streak'
 import type { Route } from '../navigation/routes'
 
@@ -19,6 +23,7 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
   const [level, setLevel] = useState<MoodLevel | null>(null)
   const [streak, setStreak] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [reminderHour, setReminderHour] = useState<number | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   /** Incremente pour redemander une lecture apres une ecriture. */
   const [reloads, setReloads] = useState(0)
@@ -48,6 +53,44 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
       cancelled = true
     }
   }, [today, reloads])
+
+  useEffect(() => {
+    let cancelled = false
+
+    // Le rappel se decide a chaque affichage de l'accueil, jamais une fois pour
+    // toutes : une application laissee ouverte passe l'heure choisie sans etre
+    // rechargee, et un calcul fait au demarrage l'aurait rate.
+    Promise.all([readSettings(), readReminderDismissal()])
+      .then(([settings, dismissedDay]) => {
+        if (cancelled) return
+        const due = shouldRemind({
+          enabled: settings.reminder.enabled,
+          hour: settings.reminder.hour,
+          days: settings.reminder.days,
+          now: new Date(),
+          today,
+          dismissedDay,
+          checkedInToday: level !== null,
+        })
+        setReminderHour(due ? settings.reminder.hour : null)
+      })
+      .catch(() => {
+        // Un rappel qu'on ne peut pas calculer ne s'affiche pas, et n'empeche rien
+        // d'autre : c'est un confort, pas un chemin critique.
+        if (!cancelled) setReminderHour(null)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [today, level])
+
+  const dismissReminder = useCallback(() => {
+    setReminderHour(null)
+    // L'ecran se ferme sans attendre l'ecriture : au pire le rappel revient a la
+    // prochaine ouverture, ce qui est moins grave qu'un bouton qui ne repond pas.
+    void writeReminderDismissal(today).catch(() => undefined)
+  }, [today])
 
   const record = useCallback(
     async (chosen: MoodLevel) => {
@@ -81,6 +124,14 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
             Bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».
           </p>
         </Card>
+      )}
+
+      {reminderHour !== null && (
+        <ReminderNotice
+          hour={reminderHour}
+          onWrite={() => navigate('journal')}
+          onDismiss={dismissReminder}
+        />
       )}
 
       <Card title={level === null ? 'Comment était ta journée ?' : 'Ta journée'}>
