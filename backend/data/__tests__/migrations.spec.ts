@@ -11,12 +11,13 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { Pool } from 'pg'
+import type { Pool } from 'pg'
 import { migrate, readSchemaVersion } from '../migrate'
 import { MIGRATIONS, SCHEMA_VERSION, migrationsToApply } from '../migrations'
+import { TEST_DATABASE_URL, resetSchema, tablesIn, testPool } from '../../test-support/schema'
 
-const url = process.env['TEST_DATABASE_URL']
-const suite = url === undefined ? describe.skip : describe
+const SCHEMA = 'test_migrations'
+const suite = TEST_DATABASE_URL === undefined ? describe.skip : describe
 
 describe('choix des migrations a appliquer', () => {
   it('ne rejoue pas ce qui est deja pose', () => {
@@ -34,10 +35,8 @@ suite('contre un Postgres reel', () => {
   let pool: Pool
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: url })
-    // Chaque execution repart d'une base vide : sinon le premier passage teste la
-    // creation et les suivants ne testent plus rien.
-    await pool.query('drop schema public cascade; create schema public')
+    pool = testPool(SCHEMA)
+    await resetSchema(pool, SCHEMA)
   })
 
   afterAll(async () => {
@@ -51,11 +50,7 @@ suite('contre un Postgres reel', () => {
   })
 
   it('cree reellement les tables, pas seulement la ligne de version', async () => {
-    const result = await pool.query<{ table_name: string }>(
-      `select table_name from information_schema.tables
-       where table_schema = 'public' order by table_name`
-    )
-    expect(result.rows.map((row) => row.table_name)).toEqual([
+    expect(await tablesIn(pool, SCHEMA)).toEqual([
       'accounts',
       'recovery_attempts',
       'schema_version',

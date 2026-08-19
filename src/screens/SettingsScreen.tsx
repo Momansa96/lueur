@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
+import type { Route } from '../navigation/routes'
 import { buildExport, exportFileName, serializeExport } from '../storage/export'
 import { deleteAllLocalData } from '../storage/reset'
 import {
@@ -14,7 +15,11 @@ import {
 
 const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0]
 
-export function SettingsScreen() {
+type SettingsScreenProps = {
+  navigate: (route: Route) => void
+}
+
+export function SettingsScreen({ navigate }: SettingsScreenProps) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [exporting, setExporting] = useState(false)
   const [exported, setExported] = useState<string | null>(null)
@@ -140,6 +145,20 @@ export function SettingsScreen() {
             </fieldset>
           </>
         )}
+      </Card>
+
+      {/* Le compte ne sert qu'au cercle : il vit dans les reglages, pas dans la
+          barre de navigation, ou il suggererait une inscription obligatoire. */}
+      <Card title="Mon compte">
+        <p>
+          Un compte anonyme te permettra de partager une entrée dans le cercle. Il ne demande ni
+          nom, ni adresse. Ton journal reste sur ce téléphone dans tous les cas.
+        </p>
+        <div className="screen__actions">
+          <Button variant="quiet" onClick={() => navigate('compte')}>
+            Gérer mon compte
+          </Button>
+        </div>
       </Card>
 
       <Card title="Exporter mes données">

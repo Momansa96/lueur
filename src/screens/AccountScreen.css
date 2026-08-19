@@ -1,0 +1,16 @@
+/*
+ * Le code de recuperation s'affiche une seule fois : il doit se lire sans effort
+ * et se recopier sans erreur. Chasse fixe pour ne pas confondre les caracteres du
+ * prefixe, et retour a la ligne autorise - six mots ne tiennent pas sur une ligne
+ * de telephone.
+ */
+.account__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  word-break: break-word;
+  user-select: all;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-sunken, rgba(255, 255, 255, 0.06));
+}

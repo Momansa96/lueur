@@ -12,7 +12,15 @@
  * `popstate` ferme la fenetre au premier appui, au milieu d'une saisie de journal.
  */
 
-export const ROUTES = ['accueil', 'journal', 'historique', 'humeur', 'reglages'] as const
+export const ROUTES = [
+  'accueil',
+  'journal',
+  'historique',
+  'humeur',
+  'reglages',
+  'compte',
+  'recuperation',
+] as const
 
 export type Route = (typeof ROUTES)[number]
 
@@ -24,6 +32,8 @@ export const ROUTE_TITLES: Record<Route, string> = {
   historique: 'Mes entrées',
   humeur: 'Mon humeur',
   reglages: 'Réglages',
+  compte: 'Mon compte',
+  recuperation: 'Retrouver mon compte',
 }
 
 export function isRoute(value: string): value is Route {

@@ -10,8 +10,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { Pool } from 'pg'
+import type { Pool } from 'pg'
 import { migrate } from '../../../data/migrate'
+import { TEST_DATABASE_URL, resetSchema, testPool } from '../../../test-support/schema'
 import {
   closeSession,
   createAccount,
@@ -21,15 +22,15 @@ import {
 } from '../accounts.service'
 import { FRENCH_WORDS } from '../wordlist'
 
-const url = process.env['TEST_DATABASE_URL']
-const suite = url === undefined ? describe.skip : describe
+const SCHEMA = 'test_comptes'
+const suite = TEST_DATABASE_URL === undefined ? describe.skip : describe
 
 suite('comptes anonymes', () => {
   let pool: Pool
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: url })
-    await pool.query('drop schema public cascade; create schema public')
+    pool = testPool(SCHEMA)
+    await resetSchema(pool, SCHEMA)
     await migrate(pool)
   })
 
