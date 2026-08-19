@@ -232,6 +232,9 @@ l'Ouest, deux conséquences :
 
 ### 4.4 Le choix de Neon mérite d'être re-challengé
 
+> **Dépassé** — tranché autrement en D-002 : monorepo sur Vercel, base chez Neon.
+> L'analyse ci-dessous est conservée pour mémoire.
+
 Les arguments du §5.1 sont « pas de gestion d'infra » et « scale à zéro ». Or un VPS avec
 Postgres et une chaîne de déploiement maîtrisée existe déjà : « pas de gestion d'infra »
 n'apporte presque rien de plus, tandis que Neon ajoute un aller-retour réseau
@@ -284,7 +287,7 @@ l'app, ni en interne.
      pendant le reste du développement. Voir §7.1.
    - **Engager la formalité APDP** (déclaration ou autorisation préalable, §7.5) : délai
      administratif, à lancer tôt.
-   - Décision Neon / VPS (§4.4, tranchée à ce stade par §7.4).
+   - Décision sur la base (§4.4) — tranchée depuis en D-002.
    - Liste fermée des tags d'affinité et des prompts de journal.
    - Le test iOS descend en dernier : les contraintes sont désormais connues (§7.2) et la
      recommandation est de sortir le push du MVP.
@@ -394,7 +397,9 @@ utilisateur sur cinq. La §4.3 a été corrigée en conséquence. La recommandat
 le push du MVP n'en est que renforcée : un chemin sans push est nécessaire pour une part
 significative du public, quoi qu'il arrive.
 
-### 7.4 Neon — précisé, et l'arbitrage penche vers le VPS
+### 7.4 Neon — précisé
+
+> **Conclusion dépassée** — voir D-002. Les mesures restent valables, l'arbitrage non.
 
 - **Aucune région en Afrique ni au Moyen-Orient.** Régions européennes : Francfort
   (`aws-eu-central-1`) et Londres (`aws-eu-west-2`). Le reste couvre États-Unis,

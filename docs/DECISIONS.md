@@ -7,105 +7,51 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
-## D-003 — Six mots, et la liste BIP39 francaise figee dans le depot
+## D-003 — Six mots, et la liste BIP39 française figée dans le dépôt
 
 **Date** : 19 août 2026 · **Statut** : retenue
 
-### Décision
+Le code de récupération tire **six mots** de la liste BIP39 française, recopiée telle quelle
+dans un fichier du dépôt — pas une dépendance npm.
 
-Le code de récupération tire **six mots**, pas cinq, de la **liste BIP39 française
-officielle**, recopiée telle quelle dans un fichier versionné du dépôt — pas une
-dépendance npm.
+**Six et non « cinq à six »** : 2048 mots portent 11 bits chacun. Cinq mots donnent 55 bits,
+sous le plancher de 60 exigé par la revue §2.3 ; six en donnent 66. Les trois documents qui
+écrivaient « au moins 60 bits, 5 à 6 mots » se contredisaient.
 
-### Pourquoi six et non « cinq à six »
+**Figée plutôt qu'importée** : la liste fait partie du format persisté. Un mot réordonné par
+une montée de version invaliderait des codes déjà remis à des gens, sans correction à
+distance possible. Un test épingle sa longueur et son empreinte.
 
-Une liste de 2048 mots porte exactement 11 bits par mot. Cinq mots donnent 55 bits, sous
-le plancher de 60 bits exigé par le §2.3 de la revue ; six en donnent 66. « 5 à 6 mots »
-et « au moins 60 bits » étaient donc contradictoires dans les trois documents qui les
-citaient : seul six satisfait l'exigence, et la fourchette est supprimée.
-
-### Pourquoi un fichier figé plutôt qu'une dépendance
-
-**La liste fait partie du format de données persisté.** Chaque code déjà remis à quelqu'un
-n'a de sens que pour la liste exacte qui l'a produit. Une montée de version qui corrige
-une graphie ou réordonne un mot invalide silencieusement des codes en circulation, sans
-aucun moyen de correction à distance — exactement le problème d'une migration déjà livrée.
-
-Recopiée dans le dépôt, la liste ne bouge que dans un diff qu'on relit. Un test épingle sa
-longueur et son empreinte : le jour où quelqu'un la touche, la CI le dit.
-
-### Ce que ça implique à l'écriture du code
-
-- **La saisie est normalisée avant recherche** : minuscules, espaces multiples réduits,
-  et accents retirés en NFKD. Un code se retape à la main sur un clavier Android, souvent
-  dans un mauvais moment ; refuser « ecrire » pour « écrire » serait un échec évitable.
-  La normalisation est sans risque, les mots BIP39 restant distincts sur leurs quatre
-  premières lettres.
-- **Aucune validation mot à mot côté client.** Distinguer « ce mot n'existe pas » de « ce
-  code est faux » redonne à l'attaquant l'indice que le message d'échec unique lui retire.
-- La liste vit dans `backend/` seul tant qu'elle n'a qu'un appelant.
-
-### Ce qui reste ouvert
-
-Le nombre exact de mots accentués dans la liste française officielle est à constater en la
-récupérant, pas à supposer. Il ne change pas la décision — la normalisation les absorbe —
-mais il se vérifie avant d'écrire le générateur.
+**Deux conséquences à l'écriture** : la saisie se normalise (minuscules, accents retirés) —
+un code se retape à la main sur un clavier Android, dans un mauvais moment. Et aucune
+validation mot à mot côté client, qui redonnerait l'indice que le message d'échec unique
+retire.
 
 ---
 
-## D-002 — Postgres chez Neon, et le backend à côté
+## D-002 — Monorepo sur Vercel, base chez Neon
 
 **Date** : 19 août 2026 · **Statut** : retenue · **Décideur** : Ednord
 
-### Décision
+Tout le dépôt part sur **Vercel** — la PWA et le backend dans le même monorepo — et la base
+est un **Postgres Neon en région Francfort** (`aws-eu-central-1`), la plus proche du Bénin
+que Neon propose. Les fonctions Vercel se règlent sur la même région (`fra1`) : c'est la
+seule chose à ne pas rater, une base à Francfort servie depuis Washington paierait un
+aller-retour sur chaque requête.
 
-La base du jalon 2 est un **Postgres Neon en région Francfort** (`aws-eu-central-1`), la
-plus proche du Bénin que Neon propose. **Le backend est hébergé dans la même région**, et
-cette seconde moitié n'est pas une préférence : elle fait partie de la décision.
+**Pourquoi ça suffit largement.** Lueur est un side project en MVP, et D-001 vide le chemin
+quotidien de tout appel serveur : check-in, journal, tableau d'humeur sont locaux. Le
+serveur ne voit que la création de compte, la récupération et le partage au cercle — des
+gestes rares, délibérés, où une seconde d'attente ne coûte rien tant que l'interface la
+montre honnêtement plutôt que d'afficher un succès avant confirmation.
 
-### Pourquoi, et ce que ça renverse
+Le démarrage à froid de Neon et la latence Cotonou-Francfort sont donc acceptés tels quels.
+Si un test réel les rend pénibles, la veille se désactive sur un plan payant — c'est la
+première dépense à envisager, pas un sujet d'architecture.
 
-Les §4.4 et §7.4 de la revue penchaient vers le VPS existant. Deux éléments non pesés
-alors renversent l'arbitrage :
-
-1. **Le « VPS existant » est, sauf erreur, une infrastructure Sprintalys.** La revue le
-   mentionne sans le nommer ; le rapprochement avec l'infrastructure de l'entreprise est
-   une déduction, pas une vérification. Si elle est juste, faire vivre la base d'un projet
-   qui s'est explicitement déclaré personnel sur l'infrastructure de l'entreprise
-   réintroduit le couplage qu'on venait de retirer. **Si le VPS s'avère être un serveur
-   personnel, cet argument tombe et la décision se rouvre** — le point 2 ne suffit pas
-   seul à préférer Neon.
-2. **D-001 vide le chemin quotidien de tout appel serveur.** Check-in, journal, tableau
-   d'humeur : tout est local. Le serveur n'est sollicité qu'à la création de compte, à la
-   récupération, et au partage vers le cercle. Le démarrage à froid ne se paie donc jamais
-   sur un geste courant.
-
-### Ce que ça coûte, à assumer explicitement
-
-Le point 2 se retourne en partie : moins d'appels signifie une base qui dort presque
-toujours, donc **presque chaque requête serveur paie le réveil** — 300 à 800 ms, jusqu'à
-1 s avant la première réponse, en plus de la latence Cotonou-Francfort. Et ces requêtes
-sont les moments chargés : partager une entrée, récupérer un compte perdu.
-
-C'est tenable parce qu'aucun de ces gestes n'est à la milliseconde et que tous sont
-délibérés — mais l'interface doit montrer une attente honnête, jamais un succès affiché
-avant confirmation du serveur.
-
-La veille après cinq minutes **n'est pas désactivable sur le tier gratuit**. La lever est
-la première dépense à envisager si l'attente se révèle pénible en test réel.
-
-### La combinaison formellement écartée
-
-**Backend sur le VPS et base chez Neon.** C'est le pire des deux : l'aller-retour réseau
-sur chaque requête *plus* le démarrage à froid. Neon recommande lui-même de co-localiser
-application et base. Si le backend devait finalement vivre sur le VPS, alors la base y
-retourne aussi et cette décision se rouvre.
-
-### Ce qui reste ouvert
-
-L'hébergeur du backend en région Francfort n'est pas choisi. Il l'est avant le premier
-déploiement, pas avant la première ligne de code : le jalon 2 se développe contre un
-Postgres local.
+**Ce qui reste ouvert** : la forme exacte du backend Express sur Vercel (fonctions
+serverless sous `api/`) se tranche en l'écrivant. Le jalon 2 se développe contre un Postgres
+local, l'URL Neon arrive au premier déploiement.
 
 ---
 

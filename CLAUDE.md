@@ -61,7 +61,7 @@ impossible. À relever quand l'écosystème suivra.
 | Sujet | Choix |
 |---|---|
 | Stockage local | IndexedDB, encapsulé dans `src/storage/` — jamais d'accès direct depuis un écran |
-| Base serveur | Postgres chez **Neon, région Francfort**, backend co-localisé dans la même région (D-002). La combinaison backend sur VPS + base Neon est écartée |
+| Hébergement | Monorepo sur **Vercel** (PWA + backend), base **Neon** en région Francfort, fonctions Vercel sur `fra1` (D-002) |
 | Session | Jeton opaque en cookie `httpOnly` + `SameSite=Strict`, révocable |
 | Tests | Vitest côté app (`__tests__/<sujet>.test.ts`), Jest ou Vitest côté backend (`<sujet>.spec.ts`) |
 
@@ -161,9 +161,6 @@ demande de rouvrir la décision, pas d'écrire du code.
 - **Le garde-fou de crise affiche la ressource d'aide immédiatement à l'écran**,
   indépendamment du sort de la publication. Une entrée à risque n'est pas publiée mais
   bascule dans le journal privé, avec un message qui ne se lit pas comme un rejet.
-- **Ne jamais afficher le 117** : c'est la Police Républicaine, malgré ce qu'en disent les
-  annuaires internationaux de lignes d'aide. Aucun numéro n'entre dans l'app avant d'avoir
-  été réellement composé, de jour comme de nuit.
 - **Les prompts de journal invitent à décrire une sensation ou un fait concret**, jamais à
   expliquer pourquoi on va mal — c'est ce qui sépare le journal de la rumination. Aucun ne
   suppose un contexte occidental, un emploi salarié ou un suivi thérapeutique.
@@ -223,59 +220,31 @@ D-001 sort du périmètre serveur l'essentiel de ces données. La démarche APDP
 
 ## Manière de développer
 
-**Projet personnel, pas un projet Sprintalys.** Les conventions Sprintalys importées par le
-`CLAUDE.md` global ne s'appliquent pas ici : ni GitLab, ni tickets, ni jalons d'outil, ni
-consultation d'un agent avant de décider. Ce fichier fait foi, seul. Ne pas rajouter de
-cérémonie.
+**Side project personnel.** Les conventions Sprintalys importées par le `CLAUDE.md` global
+ne s'appliquent pas : ni GitLab, ni tickets, ni agent à consulter, ni cérémonie. Ce fichier
+fait foi, seul, et il reste court exprès.
 
-**On développe directement sur `develop`.** Pas de branche par sujet, pas de pull request,
-pas d'issues GitHub. Un changement cohérent, c'est un commit poussé sur `develop`, et la CI
-qui tourne au push **est** la revue : un push rouge se corrige dans la foulée. `main` reste
-la branche de production, et la promotion de `develop` vers `main` demande un **accord
-explicite** — c'est le seul point de passage qui subsiste, et il vaut pour une livraison,
-jamais pour une série.
+On commite directement sur `develop`, la CI au push fait la revue, `develop` part vers
+`main` à la livraison. Pas de branche par sujet, pas de PR, pas d'issues.
 
-**Une action humaine se traite au moment où on la rencontre**, dans la même session. Il n'y
-a plus de backlog d'actions manuelles, plus de valeur d'attente, plus de marqueur à
-retirer plus tard : **rien de provisoire n'entre dans le dépôt**. Ni numéro fictif, ni
-texte non relu, ni liste « à valider ensuite ». Si le code a besoin d'un contenu — prompts,
-tags, motifs de risque, textes légaux —, ce contenu s'écrit et se fait valider avant le
-commit qui l'utilise.
+Rien de provisoire dans le dépôt : un contenu qui manque — prompts, tags, textes légaux —
+s'écrit et se valide avant le commit qui l'utilise, plutôt que d'atterrir dans un backlog.
 
-Ce qui a été supprimé en même temps que cette bascule : le mécanisme `PROVISOIRE_`,
-`scripts/provisoire.sh`, le job CI du même nom et `docs/ACTIONS_MANUELLES.md`. Le garde-fou
-n'a plus d'objet dès lors que rien de provisoire n'est écrit — mais c'est **la règle
-ci-dessus qui porte désormais seule** ce que la CI empêchait : plus rien n'arrête
-techniquement la livraison d'une valeur non validée.
+### Les deux seules choses qui arrêtent le développement
 
-### Ce qui arrête le développement
+Elles ne sont pas de la rigueur de process : quelqu'un peut être blessé.
 
-Quatre choses ne peuvent pas être produites depuis une session de code. Quand le
-développement les rencontre, **il s'arrête** : on ne code pas la fonctionnalité, on ne pose
-pas de valeur d'attente, on énonce ce qu'il faut obtenir et on attend.
+- **Aucun numéro d'aide n'entre dans l'app avant d'avoir été obtenu auprès de la structure
+  et réellement composé**, de jour comme de nuit. Il n'existe aucune ligne nationale
+  d'écoute psychologique au Bénin (revue §7.1) ; pistes à démarcher : la ligne verte
+  **7344 de l'ABMS** et le service de psychiatrie du **CNHU de Cotonou**, à qui il faut
+  demander l'autorisation d'afficher le numéro, les horaires réels, et **que les
+  téléconseillers soient prévenus**. Jamais le 117, c'est la Police Républicaine.
+- **Le garde-fou de crise existe avant qu'une ligne puisse être partagée** (d'où J3 avant
+  J4).
 
-- **Une ressource d'aide réelle, puis composée.** Les vérifications du 15 août 2026
-  (revue §7.1) ont établi qu'il n'existe aucune ligne nationale d'écoute psychologique au
-  Bénin. Deux pistes : la ligne verte **7344 de l'ABMS** — gratuite, anonyme,
-  téléconseillers formés, périmètre actuel hors santé mentale — et le service de psychiatrie
-  du **CNHU de Cotonou**. « Un partenariat » est trop vague : il faut l'autorisation
-  d'afficher le numéro en contexte de détresse, les horaires réels, la gratuité effective
-  sur tous les réseaux, **que les téléconseillers soient prévenus** qu'ils recevront des
-  appels venant de Lueur, et un contact nommé pour signaler un dysfonctionnement. Afficher
-  un numéro sans prévenir celui qui décroche, c'est déverser du volume non préparé sur un
-  service qui n'a pas dit oui. Si les deux refusent : liste de lieux avec horaires réels
-  plus le 112 pour l'urgence vitale, et la promesse d'escalade se reformule honnêtement au
-  lieu de se maquiller. Ensuite seulement, **appeler** — de jour et de nuit, depuis au moins
-  deux opérateurs : un numéro qui sonne dans le vide à 3 h du matin transforme un moment de
-  détresse en confirmation d'abandon.
-- **La démarche APDP**, qui suppose d'avoir tranché avant elle la structure juridique : une
-  personne physique peut être responsable de traitement, mais c'est elle qui porte la
-  responsabilité, et sur une application de santé mentale ouverte au public le choix d'une
-  association ou d'une société s'arbitre avant le dépôt, pas après un incident.
-- **Le nom de domaine** — seul coût réel du projet, de l'ordre de 10 à 15 € par an.
-- **Le noyau d'Oreilles**, recruté à la main avant d'ouvrir le cercle. Le recrutement
-  naturel amène des personnes en traversée, pas des Oreilles : le ratio nécessaire est
-  l'inverse du ratio spontané, et le cercle vide est le risque produit numéro un.
+Le reste — démarche APDP, nom de domaine, recrutement des Oreilles — conditionne
+l'ouverture publique, pas le code.
 
 ### Conventions d'écriture
 
