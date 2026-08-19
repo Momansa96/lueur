@@ -237,6 +237,12 @@ l'outil de modération.
   serveur ne fait jamais confiance au verdict du client.
 - Le module est documenté pour ce qu'il est : un ralentisseur, pas une barrière (§2.5 de
   la revue). Ce commentaire fait partie du livrable.
+- **Faire relire les motifs en fon, en yoruba et en français local par des locuteurs**,
+  avant l'ouverture. Ce qui est dans le dépôt au 19 août 2026 est un point de départ écrit
+  sans eux : le français est couvert sérieusement, les trois autres non. Le piège est
+  documenté dans le code — en yoruba, `ku` est le verbe « mourir » **et** le mot des
+  salutations courantes, si bien qu'un motif trop large se déclencherait sur tous les
+  bonjours. C'est une action humaine, au même titre que les quatre autres.
 
 ### 6.2 Garde-fou de crise
 
