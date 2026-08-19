@@ -95,16 +95,40 @@ la suite reste donc verte sans base, en CI comme en local :
 TEST_DATABASE_URL="postgresql://postgres:lueur@localhost:55432/lueur" npm test
 ```
 
-**Ils vident le schéma `public` à chaque exécution.** Ne jamais leur passer une base
-qui contient quelque chose : ni Neon, ni quoi que ce soit de partagé.
+**Chaque fichier de test supprime et recrée son propre schéma** (`test_migrations`,
+`test_comptes`, `test_profil_routes`…). Vitest exécute les fichiers en parallèle : deux
+specs qui partageraient un schéma se couperaient l'herbe sous le pied, et l'échec
+ressemblerait à un bug du code testé. Ne jamais leur passer une base qui contient quelque
+chose : ni Neon, ni quoi que ce soit de partagé.
 
 Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; et
 `podman machine start` peut prendre une minute avant que `podman run` réponde.
 
 ---
 
-### Ce qui reste à faire au jalon 2
+## État de la mise en ligne, au 19 août 2026
 
-Le backend Express n'existe pas encore. Il vivra dans `backend/`, exposé en fonctions
-serverless sous `api/`, et c'est à ce moment que la base servira. Le jalon 2 se développe
-d'abord contre un Postgres local ; l'URL Neon n'est nécessaire qu'au premier déploiement.
+- **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, donc par le
+  **jalon 1** — l'application locale, sans backend.
+- **Projet Neon créé**, région Francfort (D-002).
+- Le backend du jalon 2 (`backend/`, exposé par `api/index.ts`) vit sur `develop` : il
+  n'atteint la production qu'à la promotion de `develop` vers `main`.
+
+Vérifié le 19 août 2026 : `GET https://lueur-seven.vercel.app/api/session` rend
+`index.html`, pas du JSON. C'est cohérent avec une production restée au jalon 1, où le
+dossier `api/` n'existe pas — la requête ne trouve aucune fonction et tombe dans la
+réécriture vers l'application.
+
+### Les deux points à vérifier au premier déploiement du backend
+
+Ils ne peuvent pas l'être depuis un poste : ils demandent un déploiement réel.
+
+1. **`DATABASE_URL` doit être posée sur le projet Vercel** (chaîne `-pooler` de Neon), et
+   les migrations appliquées sur la base Neon — `npm run migrate` avec cette URL. Un
+   backend déployé sur une base sans schéma échoue à la première création de compte.
+2. **Le routage de `/api/...`.** La réécriture `/(.*) → /index.html` ne s'applique
+   qu'après le système de fichiers, donc après les fonctions ; mais `api/index.ts` ne sert
+   que `/api`, pas ses sous-chemins. Si `POST /api/comptes` rend l'`index.html` de
+   l'application plutôt que du JSON, c'est ce point : il faut alors une réécriture
+   `/api/(.*) → /api` **placée avant** celle de l'application. À trancher sur une
+   prévisualisation de `develop`, pas en production.

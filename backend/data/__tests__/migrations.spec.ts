@@ -85,3 +85,39 @@ suite('contre un Postgres reel', () => {
     expect(await readSchemaVersion(pool)).toBe(SCHEMA_VERSION)
   })
 })
+
+const EXISTANT = 'test_migrations_existant'
+
+suite('sur des donnees ecrites avant la migration', () => {
+  let pool: Pool
+
+  beforeAll(async () => {
+    pool = testPool(EXISTANT)
+    await resetSchema(pool, EXISTANT)
+  })
+
+  afterAll(async () => {
+    await pool.end()
+  })
+
+  it('donne un profil aux comptes crees avant que la colonne existe', async () => {
+    // Le scenario reel : la base tourne deja en v1, des comptes y sont, et la v2
+    // arrive. Une colonne ajoutee est vide sur l'existant - ici elle ne doit pas
+    // l'etre, sinon la lecture tomberait sur du NULL en production alors que tous
+    // les tests partis d'une base neuve passeraient.
+    await migrate(
+      pool,
+      MIGRATIONS.filter((migration) => migration.version <= 1)
+    )
+    await pool.query(
+      "insert into accounts (recovery_prefix, recovery_hash) values ('feed0001', 'x')"
+    )
+
+    expect(await migrate(pool)).toBe(SCHEMA_VERSION)
+
+    const result = await pool.query<{ profile_type: string }>(
+      "select profile_type from accounts where recovery_prefix = 'feed0001'"
+    )
+    expect(result.rows[0]?.profile_type).toBe('partage')
+  })
+})

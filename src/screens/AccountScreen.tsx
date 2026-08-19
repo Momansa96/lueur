@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
-import { createAccount, deleteAccount } from '../services/account'
+import {
+  PROFILE_TYPES,
+  createAccount,
+  deleteAccount,
+  readProfile,
+  updateProfile,
+  type ProfileType,
+} from '../services/account'
 import { readLocalAccount, writeLocalAccount } from '../storage/account'
 import type { Route } from '../navigation/routes'
 import './AccountScreen.css'
@@ -19,6 +26,26 @@ import './AccountScreen.css'
 
 type Status = 'chargement' | 'sans-compte' | 'code-affiche' | 'avec-compte'
 
+/**
+ * Les deux profils, dits avec les mots de la personne et non ceux du modele.
+ *
+ * Le profil ne donne aucun droit aujourd'hui : le cercle n'existe qu'au jalon 4.
+ * La phrase sur la relecture des premieres reponses est un engagement pris ici :
+ * elle doit exister dans le produit avant que le cercle ouvre, sans quoi cet
+ * ecran ment.
+ */
+const PROFILES: Record<ProfileType, { title: string; detail: string }> = {
+  partage: {
+    title: 'Je traverse quelque chose',
+    detail: 'Tu écris pour toi, et tu pourras partager une entrée dans le cercle quand il ouvrira.',
+  },
+  oreille: {
+    title: 'Je suis une Oreille',
+    detail:
+      "Tu viens surtout pour répondre à ce que d'autres partagent. À l'ouverture du cercle, les premières réponses d'une nouvelle Oreille sont relues avant d'être visibles.",
+  },
+}
+
 type AccountScreenProps = {
   navigate: (route: Route) => void
 }
@@ -28,6 +55,8 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
   const [code, setCode] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [profile, setProfile] = useState<ProfileType | null>(null)
+  const [profileFailure, setProfileFailure] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -43,6 +72,43 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    // Le profil vit cote serveur : il n'a de sens que pour un navigateur dont la
+    // session tient encore. Un drapeau local « ce navigateur a un compte » ne
+    // suffit pas a l'affirmer, d'ou la lecture reelle.
+    if (status !== 'avec-compte') return
+    let cancelled = false
+    readProfile()
+      .then((current) => {
+        if (!cancelled) setProfile(current)
+      })
+      .catch(() => {
+        if (!cancelled) setProfileFailure("Ton profil n'a pas pu être lu. Réessaie plus tard.")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status])
+
+  const onChooseProfile = useCallback(
+    (chosen: ProfileType) => {
+      if (chosen === profile || busy) return
+      setBusy(true)
+      setProfileFailure(null)
+      updateProfile(chosen)
+        .then((written) => {
+          // Ce qui s'affiche coche est ce que le serveur dit avoir ecrit, pas ce
+          // qui vient d'etre clique.
+          setProfile(written)
+        })
+        .catch(() => {
+          setProfileFailure("Le changement n'a pas été enregistré. Réessaie dans un moment.")
+        })
+        .finally(() => setBusy(false))
+    },
+    [busy, profile]
+  )
 
   const onCreate = useCallback(() => {
     setBusy(true)
@@ -68,6 +134,11 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
     deleteAccount()
       .then(async () => {
         await writeLocalAccount({ linked: false })
+        // Le profil sort de l'ecran avec le compte : le laisser afficherait celui
+        // d'un compte qui n'existe plus, et il resterait la pendant la lecture du
+        // suivant si la personne en recree un.
+        setProfile(null)
+        setProfileFailure(null)
         setStatus('sans-compte')
       })
       .catch(() => {
@@ -144,6 +215,38 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
               Garde ton code de récupération en lieu sûr. C&apos;est la seule façon de retrouver ce
               compte ailleurs.
             </p>
+          </Card>
+
+          <Card title="Ton profil">
+            <p>
+              Dis simplement d&apos;où tu viens. Tu peux en changer quand tu veux, et ça ne change
+              rien à ton journal.
+            </p>
+
+            {profileFailure !== null && <p className="screen__failure">{profileFailure}</p>}
+
+            {profile === null && profileFailure === null && <p>Lecture…</p>}
+
+            {profile !== null && (
+              <ul className="profile">
+                {PROFILE_TYPES.map((candidate) => (
+                  <li key={candidate}>
+                    <button
+                      type="button"
+                      className={`profile__choice${
+                        profile === candidate ? ' profile__choice--active' : ''
+                      }`}
+                      aria-pressed={profile === candidate}
+                      disabled={busy}
+                      onClick={() => onChooseProfile(candidate)}
+                    >
+                      <span className="profile__title">{PROFILES[candidate].title}</span>
+                      <span className="profile__detail">{PROFILES[candidate].detail}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
 
           <Card tone="warning" title="Supprimer le compte">

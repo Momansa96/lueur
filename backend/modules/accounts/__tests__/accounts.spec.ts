@@ -18,7 +18,9 @@ import {
   createAccount,
   deleteAccount,
   findSession,
+  readProfile,
   recoverAccount,
+  updateProfile,
 } from '../accounts.service'
 import { FRENCH_WORDS } from '../wordlist'
 
@@ -99,6 +101,48 @@ suite('comptes anonymes', () => {
 
     expect(await findSession(pool, created.session.token)).toBeNull()
     expect((await recoverAccount(pool, created.code))?.accountId).toBe(created.session.accountId)
+  })
+
+  it('naît avec le profil qui n ouvre rien', async () => {
+    const created = await createAccount(pool, FRENCH_WORDS)
+    expect(await readProfile(pool, created.session.accountId)).toBe('partage')
+  })
+
+  it('change de profil, et le relit apres une recuperation ailleurs', async () => {
+    const created = await createAccount(pool, FRENCH_WORDS)
+    expect(await updateProfile(pool, created.session.accountId, 'oreille')).toBe('oreille')
+
+    // « Ailleurs » : autre navigateur, autre session, meme compte. Le profil suit
+    // le compte, pas la session - sinon il se perdrait au changement d'appareil.
+    const recovered = await recoverAccount(pool, created.code)
+    expect(await readProfile(pool, recovered?.accountId as string)).toBe('oreille')
+  })
+
+  it('revient sur son choix', async () => {
+    const created = await createAccount(pool, FRENCH_WORDS)
+    await updateProfile(pool, created.session.accountId, 'oreille')
+    expect(await updateProfile(pool, created.session.accountId, 'partage')).toBe('partage')
+    expect(await readProfile(pool, created.session.accountId)).toBe('partage')
+  })
+
+  it('ne rend ni n ecrit de profil pour un compte supprime', async () => {
+    const created = await createAccount(pool, FRENCH_WORDS)
+    await deleteAccount(pool, created.session.accountId)
+
+    expect(await readProfile(pool, created.session.accountId)).toBeNull()
+    expect(await updateProfile(pool, created.session.accountId, 'oreille')).toBeNull()
+  })
+
+  it('refuse en base une valeur que le serveur n aurait pas filtree', async () => {
+    // Le filtrage applicatif est l'autorite, mais il ne couvre que les chemins
+    // qu'on a ecrits. La contrainte, elle, couvre ceux qu'on ecrira.
+    const created = await createAccount(pool, FRENCH_WORDS)
+    await expect(
+      pool.query('update accounts set profile_type = $2 where id = $1', [
+        created.session.accountId,
+        'moderateur',
+      ])
+    ).rejects.toThrow()
   })
 
   it('met le meme temps a refuser un prefixe inconnu qu un secret faux', async () => {

@@ -58,6 +58,27 @@ export const MIGRATIONS: readonly Migration[] = [
         on recovery_attempts (prefix, attempted_at desc);
     `,
   },
+  {
+    version: 2,
+    label: 'type de profil du compte',
+    sql: `
+      -- La colonne arrive sur des comptes deja crees. Sans valeur par defaut, ils
+      -- resteraient a NULL et la lecture devrait deviner quoi en faire ; avec
+      -- 'oreille', ils heriteraient d'un role que personne n'a demande. Le defaut
+      -- est donc le profil qui n'ouvre rien.
+      alter table accounts
+        add column profile_type text not null default 'partage';
+
+      -- Les valeurs sont recopiees ici plutot qu'importees de profile.ts : une
+      -- migration livree ne bouge plus, alors que le code evolue. Ajouter une
+      -- valeur au produit demandera donc une migration v3, et c'est voulu - c'est
+      -- ce qui empeche d'ecrire en base un profil que d'anciennes instances ne
+      -- sauraient pas lire.
+      alter table accounts
+        add constraint accounts_profile_type_check
+          check (profile_type in ('partage', 'oreille'));
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

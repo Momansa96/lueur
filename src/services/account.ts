@@ -15,6 +15,19 @@ const BASE = '/api'
 
 export class AccountError extends Error {}
 
+/**
+ * Types de profil, recopies du backend.
+ *
+ * La duplication est assumee : `shared/` n'arrive qu'au jalon 3 avec le filtrage
+ * de contenu, et poser une cible TypeScript pour deux chaines couterait plus que
+ * la copie. Ce n'est pas une liste blanche a tenir a jour - le serveur reste
+ * l'autorite, il refuse toute valeur qu'il ne connait pas et rend ce qu'il a
+ * ecrit.
+ */
+export const PROFILE_TYPES = ['partage', 'oreille'] as const
+
+export type ProfileType = (typeof PROFILE_TYPES)[number]
+
 async function call(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${BASE}${path}`, {
     ...init,
@@ -64,6 +77,32 @@ export async function hasServerSession(): Promise<boolean> {
   if (!response.ok) return false
   const body: unknown = await response.json().catch(() => null)
   return (body as { connecte?: unknown } | null)?.connecte === true
+}
+
+function readProfileBody(body: unknown): ProfileType {
+  const profil = (body as { profil?: unknown } | null)?.profil
+  const known = PROFILE_TYPES.find((candidate) => candidate === profil)
+  // Une reponse dont on ne comprend pas le profil est un echec, pas un repli sur
+  // « partage » : afficher un profil que la personne n'a pas choisi est un
+  // mensonge, et elle le corrigerait sans savoir qu'elle ne corrige rien.
+  if (known === undefined) throw new AccountError('Profil illisible')
+  return known
+}
+
+export async function readProfile(): Promise<ProfileType> {
+  const response = await call('/comptes/profil')
+  if (!response.ok) throw new AccountError('Lecture impossible')
+  return readProfileBody(await response.json().catch(() => null))
+}
+
+/** Rend le profil **confirme par le serveur**, jamais celui qu'on a demande. */
+export async function updateProfile(profil: ProfileType): Promise<ProfileType> {
+  const response = await call('/comptes/profil', {
+    method: 'PUT',
+    body: JSON.stringify({ profil }),
+  })
+  if (!response.ok) throw new AccountError('Enregistrement impossible')
+  return readProfileBody(await response.json().catch(() => null))
 }
 
 export async function deleteAccount(): Promise<void> {

@@ -7,6 +7,36 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-004 — Deux profils, déclarés librement, sans droit attaché
+
+**Date** : 19 août 2026 · **Statut** : retenue · **Décideur** : Ednord
+
+Un compte porte un **type de profil** à deux valeurs : `partage` (« Je traverse quelque
+chose ») et `oreille`. Il se choisit librement à la création et se change à tout moment,
+depuis l'écran de compte.
+
+**`partage` par défaut**, y compris pour les comptes créés avant l'existence de la colonne.
+Le défaut inverse donnerait le rôle d'Oreille à des comptes qui ne l'ont pas demandé — or
+c'est précisément l'entrée que rien ne filtre (revue §2.4).
+
+**Aucun droit n'est attaché au profil aujourd'hui.** Le cercle n'existe qu'au jalon 4 ;
+d'ici là, c'est une déclaration d'intention, et l'écran le dit. Se déclarer Oreille
+n'ouvre rien et ne dispense de rien.
+
+**Pas de validation à la déclaration, mais un engagement pris à l'écran** : les premières
+réponses d'une nouvelle Oreille seront relues avant d'être visibles. C'est la mitigation
+§2.4 de la revue sous une forme qui ne demande pas d'outil d'administration au jalon 2.
+Cette phrase est affichée aux gens : le jalon 4 ne peut pas ouvrir le cercle sans elle,
+sinon l'écran ment.
+
+**Les deux valeurs sont un format persisté.** Elles vivent en base sous une contrainte
+`check` posée par la migration v2, elles transitent sur le réseau, et elles sont recopiées
+dans le client — `shared/` n'arrive qu'au jalon 3. En ajouter une demande une migration,
+jamais une simple édition du code : une valeur écrite en base qu'une instance plus ancienne
+ne sait pas lire est une erreur qui ne se voit qu'en production.
+
+---
+
 ## D-003 — Six mots, et la liste BIP39 française figée dans le dépôt
 
 **Date** : 19 août 2026 · **Statut** : retenue

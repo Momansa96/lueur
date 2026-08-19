@@ -8,7 +8,14 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AccountError, createAccount, hasServerSession, recoverAccount } from '../account'
+import {
+  AccountError,
+  createAccount,
+  hasServerSession,
+  readProfile,
+  recoverAccount,
+  updateProfile,
+} from '../account'
 
 function respond(status: number, body: unknown): void {
   vi.stubGlobal(
@@ -79,5 +86,46 @@ describe('session', () => {
 
     respond(200, undefined)
     await expect(hasServerSession()).resolves.toBe(false)
+  })
+})
+
+describe('profil', () => {
+  it('rend le profil que le serveur annonce', async () => {
+    respond(200, { profil: 'oreille' })
+    await expect(readProfile()).resolves.toBe('oreille')
+  })
+
+  it('echoue plutot que de replier sur « partage »', async () => {
+    // Un profil illisible affiche comme « partage » ferait croire a quelqu'un qui
+    // s'est declare Oreille que son choix n'a pas pris - il le referait, sans
+    // effet, et l'ecran continuerait a mentir.
+    respond(200, { profil: 'moderateur' })
+    await expect(readProfile()).rejects.toBeInstanceOf(AccountError)
+
+    respond(200, undefined)
+    await expect(readProfile()).rejects.toBeInstanceOf(AccountError)
+
+    respond(401, { erreur: 'Aucune session.' })
+    await expect(readProfile()).rejects.toBeInstanceOf(AccountError)
+  })
+
+  it('confirme la valeur ecrite par le serveur, pas celle demandee', async () => {
+    respond(200, { profil: 'partage' })
+    await expect(updateProfile('oreille')).resolves.toBe('partage')
+  })
+
+  it('echoue quand le serveur refuse', async () => {
+    respond(400, { erreur: 'Profil inconnu.' })
+    await expect(updateProfile('oreille')).rejects.toBeInstanceOf(AccountError)
+  })
+
+  it('envoie le profil demande en PUT', async () => {
+    respond(200, { profil: 'oreille' })
+    await updateProfile('oreille')
+    const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/comptes/profil')
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe(JSON.stringify({ profil: 'oreille' }))
+    expect(init.credentials).toBe('same-origin')
   })
 })

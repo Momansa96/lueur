@@ -9,6 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { Pool } from 'pg'
 import { generateRecoveryCode, hashSecret, parseRecoveryCode, verifySecret } from './recovery-code'
+import { parseProfileType, type ProfileType } from './profile'
 
 /** Au-dela, on refuse - avec le meme message et le meme cout que tout echec. */
 const MAX_ATTEMPTS = 10
@@ -139,4 +140,47 @@ export async function closeSession(pool: Pool, token: string): Promise<void> {
  */
 export async function deleteAccount(pool: Pool, accountId: string): Promise<void> {
   await pool.query('delete from accounts where id = $1', [accountId])
+}
+
+/**
+ * Lit le profil d'un compte. `null` si le compte n'existe plus.
+ *
+ * Une valeur illisible n'est pas remplacee par le defaut : quelqu'un qui s'est
+ * declare Oreille verrait « Je traverse quelque chose » coche sans avoir rien
+ * change. On echoue, avec un motif greppable.
+ */
+export async function readProfile(pool: Pool, accountId: string): Promise<ProfileType | null> {
+  const result = await pool.query<{ profile_type: string }>(
+    'select profile_type from accounts where id = $1',
+    [accountId]
+  )
+  const stored = result.rows[0]?.profile_type
+  if (stored === undefined) return null
+
+  const profile = parseProfileType(stored)
+  if (profile === null) throw new Error(`LUEUR_PROFIL_INCONNU : ${stored}`)
+  return profile
+}
+
+/**
+ * Ecrit le profil et rend ce qui est reellement en base.
+ *
+ * `returning` plutot qu'un booleen : l'appelant confirme a la personne la valeur
+ * enregistree, pas celle qu'il a demandee.
+ */
+export async function updateProfile(
+  pool: Pool,
+  accountId: string,
+  profile: ProfileType
+): Promise<ProfileType | null> {
+  const result = await pool.query<{ profile_type: string }>(
+    'update accounts set profile_type = $2 where id = $1 returning profile_type',
+    [accountId, profile]
+  )
+  const stored = result.rows[0]?.profile_type
+  if (stored === undefined) return null
+
+  const written = parseProfileType(stored)
+  if (written === null) throw new Error(`LUEUR_PROFIL_INCONNU : ${stored}`)
+  return written
 }

@@ -13,8 +13,11 @@ import {
   createAccount,
   deleteAccount,
   findSession,
+  readProfile,
   recoverAccount,
+  updateProfile,
 } from './accounts.service'
+import { parseProfileType } from './profile'
 
 export const SESSION_COOKIE = 'lueur_session'
 
@@ -61,6 +64,12 @@ function setSessionCookie(response: Response, token: string, secure: boolean): v
 export function accountsRouter(options: AccountsOptions): Router {
   const router = Router()
 
+  /** Compte de la session portee par le cookie, ou `null`. */
+  const currentAccount = async (request: Request): Promise<string | null> => {
+    const token = readCookie(request, SESSION_COOKIE)
+    return token === null ? null : findSession(options.pool, token)
+  }
+
   router.post('/comptes', (_request, response) => {
     void (async () => {
       const { code, session } = await createAccount(options.pool, options.words)
@@ -86,16 +95,50 @@ export function accountsRouter(options: AccountsOptions): Router {
 
   router.get('/session', (request, response) => {
     void (async () => {
-      const token = readCookie(request, SESSION_COOKIE)
-      const accountId = token === null ? null : await findSession(options.pool, token)
-      response.status(200).json({ connecte: accountId !== null })
+      response.status(200).json({ connecte: (await currentAccount(request)) !== null })
     })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
+  })
+
+  router.get('/comptes/profil', (request, response) => {
+    void (async () => {
+      const accountId = await currentAccount(request)
+      const profil = accountId === null ? null : await readProfile(options.pool, accountId)
+      if (profil === null) {
+        // Sans session, ou compte supprime ailleurs entre-temps : dans les deux cas
+        // il n'y a pas de profil a montrer, et rien a distinguer pour l'appelant.
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+      response.status(200).json({ profil })
+    })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
+  })
+
+  router.put('/comptes/profil', (request, response) => {
+    void (async () => {
+      const demande: unknown = (request.body as Record<string, unknown> | undefined)?.['profil']
+      const profil = parseProfileType(demande)
+      if (profil === null) {
+        // Le serveur est l'autorite sur ces valeurs : un client qui en invente une
+        // se voit refuser, il n'obtient pas un repli sur le defaut.
+        response.status(400).json({ erreur: 'Profil inconnu.' })
+        return
+      }
+
+      const accountId = await currentAccount(request)
+      const ecrit = accountId === null ? null : await updateProfile(options.pool, accountId, profil)
+      if (ecrit === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+      // On rend ce qui est en base, pas ce qui a ete demande.
+      response.status(200).json({ profil: ecrit })
+    })().catch(() => response.status(500).json({ erreur: 'Enregistrement impossible.' }))
   })
 
   router.delete('/comptes', (request, response) => {
     void (async () => {
       const token = readCookie(request, SESSION_COOKIE)
-      const accountId = token === null ? null : await findSession(options.pool, token)
+      const accountId = await currentAccount(request)
       if (accountId === null) {
         response.status(401).json({ erreur: 'Aucune session.' })
         return
