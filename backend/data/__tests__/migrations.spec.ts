@@ -54,7 +54,9 @@ suite('contre un Postgres reel', () => {
       'accounts',
       'crisis_flags',
       'journal_entries',
+      'push_subscriptions',
       'recovery_attempts',
+      'reports',
       'schema_version',
       'sessions',
     ])

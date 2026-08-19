@@ -272,6 +272,16 @@ Minimal mais réel, sinon la modération n'existe pas :
 - Lire, masquer un contenu, marquer traité ou rejeté.
 - Accès restreint, séparé du reste de l'application.
 
+**Fait le 19 août 2026** — `backend/modules/moderation/`, rendu par le serveur à
+`/api/moderation`. Une seule file, les deux origines mélangées et triées par ancienneté :
+deux files séparées produiraient deux retards séparés, dont l'un passerait inaperçu.
+L'accès tient au rôle `moderation` sur le compte, un visiteur sans le rôle reçoit un `404`.
+La règle de saturation est écrite (D-005) et affichée.
+
+Ce qui manque encore, et qui n'est pas de la modération : **rien ne crée de `reports`**
+— le signalement est un geste d'utilisateur, il arrive avec le cercle au jalon 4. La file
+sait déjà les afficher.
+
 ### Tests
 
 - **Le test du scénario d'attaque part avec le correctif** : numéro en toutes lettres,

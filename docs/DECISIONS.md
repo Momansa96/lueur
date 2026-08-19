@@ -7,6 +7,39 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-005 — La règle de saturation de la modération, écrite à froid
+
+**Date** : 19 août 2026 · **Statut** : retenue
+
+**Au-delà de 20 éléments ouverts dans la file, ou d'un élément ouvert depuis plus de
+24 h, les nouvelles inscriptions sont suspendues** jusqu'à ce que la file redescende.
+
+**Les deux seuils déclenchent indépendamment.** Vingt éléments frais sont tenables en une
+soirée ; un seul signal de crise vieux de deux jours ne l'est pas. Une moyenne rendrait
+invisible exactement le cas qui compte : la ligne oubliée dans une file par ailleurs
+saine.
+
+**Pourquoi suspendre les inscriptions plutôt que laisser filer.** Le produit s'adresse à
+des personnes vulnérables. Laisser la file s'allonger, c'est promettre une relecture qui
+n'a pas lieu — et la promesse est déjà faite à l'écran de profil (D-004). Fermer la porte
+d'entrée est réversible en une journée ; un incident sur une personne non relue ne l'est
+pas.
+
+**Écrite maintenant parce qu'elle ne s'écrira pas plus tard.** Le jour où la file déborde,
+la tentation est de se dire « encore un effort » plutôt que de fermer. Une règle écrite
+sous pression est une règle qu'on n'applique pas.
+
+**Constatée par la machine, appliquée par une personne.** L'outil de modération affiche
+l'état de la file et le bandeau quand le seuil est franchi ; il ne suspend rien tout seul.
+Couper les inscriptions sans humain, un dimanche soir, sur un pic passager, coûterait plus
+que d'attendre le lendemain.
+
+**Ce qui reste ouvert** : le mécanisme de suspension lui-même n'existe pas encore — il n'y
+a pas d'interrupteur qui ferme les inscriptions. Il se pose au jalon 6, avec le reste du
+pré-lancement. D'ici là, la règle se lit et s'applique à la main.
+
+---
+
 ## D-004 — Deux profils, déclarés librement, sans droit attaché
 
 **Date** : 19 août 2026 · **Statut** : retenue · **Décideur** : Ednord

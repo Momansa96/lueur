@@ -145,6 +145,41 @@ Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; 
 
 ---
 
+## Outil de modération
+
+**Adresse** : `/api/moderation` sur le domaine de production. Pas de lien depuis
+l'application, pas de mention : un visiteur sans le rôle reçoit un `404`, pas un `403` —
+rien à gagner à confirmer que l'outil est là.
+
+**Il n'y a pas de mot de passe.** L'accès tient au compte : une session ouverte par le code
+de récupération habituel, plus le rôle `moderation` posé en base. Le mécanisme existe déjà,
+il se révoque compte par compte, et il n'ajoute aucun secret à conserver.
+
+### Donner le rôle à quelqu'un
+
+La personne crée un compte dans l'application, note son code, et communique **le préfixe
+seul** — la partie entre `lueur-` et les six mots. Le préfixe est public et indexé par
+construction ; les six mots ne se transmettent jamais.
+
+```sh
+DATABASE_URL="…" psql "$DATABASE_URL" -c \
+  "update accounts set role = 'moderation' where recovery_prefix = 'le-prefixe';"
+```
+
+Retirer le rôle se fait de la même façon avec `'membre'`. Pour couper l'accès
+immédiatement, supprimer aussi ses sessions :
+
+```sh
+psql "$DATABASE_URL" -c \
+  "delete from sessions where account_id = (select id from accounts where recovery_prefix = 'le-prefixe');"
+```
+
+**Il n'existe aucune interface pour cette opération, et c'est volontaire** : une interface
+qui donne les droits de modération est une cible ; une ligne de SQL jouée depuis un poste
+ne l'est pas.
+
+---
+
 ## État de la mise en ligne, au 19 août 2026
 
 - **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, promue au

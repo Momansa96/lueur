@@ -141,6 +141,53 @@ export const MIGRATIONS: readonly Migration[] = [
       create index crisis_flags_target_idx on crisis_flags (target_kind, target_id);
     `,
   },
+  {
+    version: 4,
+    label: 'signalements, abonnements push et role de moderation',
+    sql: `
+      -- Le role est un axe different du type de profil (D-004) : une Oreille n'est
+      -- pas une moderatrice, et l'inverse non plus. Les melanger obligerait a
+      -- choisir entre les deux le jour ou la meme personne fait les deux.
+      alter table accounts
+        add column role text not null default 'membre'
+          check (role in ('membre', 'moderation'));
+
+      create table reports (
+        id bigserial primary key,
+        -- Le signalement survit au depart de son auteur : vider la file de
+        -- moderation parce que quelqu'un supprime son compte serait un moyen
+        -- simple de faire disparaitre un signalement genant. Le lien vers la
+        -- personne, lui, disparait bien.
+        reporter_id uuid references accounts(id) on delete set null,
+        target_kind text not null check (target_kind in ('entree', 'reponse')),
+        target_id uuid not null,
+        reason text,
+        created_at timestamptz not null default now(),
+        reviewed_at timestamptz,
+        -- Un signalement par personne et par cible : re-signaler dix fois ne doit
+        -- pas peser dix fois dans la file, sinon la file se pilote depuis
+        -- l'exterieur.
+        constraint reports_unique_par_signaleur unique (reporter_id, target_kind, target_id)
+      );
+
+      create index reports_pending_idx on reports (created_at) where reviewed_at is null;
+      create index reports_target_idx on reports (target_kind, target_id);
+
+      -- Le push est hors MVP. La table est posee maintenant parce que le plan le
+      -- demande (§6.3), l'absence de table ayant ete relevee comme incoherence du
+      -- modele. Rien n'y ecrit a ce jour : sa forme suivra le fournisseur retenu,
+      -- et une migration la corrigera plutot que de la deviner aujourd'hui.
+      create table push_subscriptions (
+        id uuid primary key default gen_random_uuid(),
+        account_id uuid not null references accounts(id) on delete cascade,
+        endpoint text not null unique,
+        keys jsonb not null,
+        created_at timestamptz not null default now()
+      );
+
+      create index push_subscriptions_account_idx on push_subscriptions (account_id);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

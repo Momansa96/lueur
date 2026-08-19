@@ -8,6 +8,7 @@
 import express, { type Express } from 'express'
 import type { Pool } from 'pg'
 import { accountsRouter } from './modules/accounts/accounts.routes.js'
+import { moderationRouter } from './modules/moderation/moderation.routes.js'
 
 export type AppOptions = {
   readonly pool: Pool
@@ -19,5 +20,9 @@ export function createApp(options: AppOptions): Express {
   const app = express()
   app.use(express.json({ limit: '16kb' }))
   app.use('/api', accountsRouter(options))
+  // La moderation vit derriere le meme prefixe parce que la reecriture Vercel n'y
+  // envoie que /api/... - mais elle ne partage rien d'autre avec l'application :
+  // ni lien, ni mention, ni session sans role.
+  app.use('/api', moderationRouter({ pool: options.pool }))
   return app
 }

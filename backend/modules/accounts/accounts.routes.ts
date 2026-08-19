@@ -6,7 +6,7 @@
  * 2048 mots reels.
  */
 
-import { Router, type Request, type Response } from 'express'
+import { Router, type Request } from 'express'
 import type { Pool } from 'pg'
 import {
   closeSession,
@@ -18,8 +18,9 @@ import {
   updateProfile,
 } from './accounts.service.js'
 import { parseProfileType } from './profile.js'
+import { SESSION_COOKIE, readCookie, setSessionCookie } from './session-cookie.js'
 
-export const SESSION_COOKIE = 'lueur_session'
+export { SESSION_COOKIE }
 
 /**
  * Message unique de tout echec de recuperation.
@@ -34,31 +35,6 @@ export type AccountsOptions = {
   readonly pool: Pool
   readonly words: readonly string[]
   readonly secureCookies: boolean
-}
-
-function readCookie(request: Request, name: string): string | null {
-  // Un analyseur de cookies complet serait une dependance pour une ligne.
-  const header = request.headers.cookie
-  if (header === undefined) return null
-  for (const part of header.split(';')) {
-    const [key, ...rest] = part.trim().split('=')
-    if (key === name) return decodeURIComponent(rest.join('='))
-  }
-  return null
-}
-
-function setSessionCookie(response: Response, token: string, secure: boolean): void {
-  // httpOnly : IndexedDB est lisible par tout script de la page, un jeton qui y
-  // dormirait serait expose a la moindre faille XSS sans etre revocable (§2.4 de
-  // la revue). SameSite=Strict : rien de ce produit ne se declenche depuis un
-  // autre site.
-  response.cookie(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure,
-    path: '/',
-    maxAge: 400 * 24 * 60 * 60 * 1000,
-  })
 }
 
 export function accountsRouter(options: AccountsOptions): Router {
