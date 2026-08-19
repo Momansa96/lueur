@@ -8,6 +8,7 @@ import { MoodScreen } from './screens/MoodScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { AccountScreen } from './screens/AccountScreen'
 import { RecoveryScreen } from './screens/RecoveryScreen'
+import { HelpScreen } from './screens/HelpScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { readSettings, writeSettings } from './storage/settings'
 import { requestPersistentStorage } from './storage/persistence'
@@ -101,5 +102,7 @@ function renderRoute(route: Route, navigate: (route: Route) => void) {
       return <RecoveryScreen navigate={navigate} />
     case 'reglages':
       return <SettingsScreen navigate={navigate} />
+    case 'aide':
+      return <HelpScreen />
   }
 }

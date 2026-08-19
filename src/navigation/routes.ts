@@ -20,6 +20,7 @@ export const ROUTES = [
   'reglages',
   'compte',
   'recuperation',
+  'aide',
 ] as const
 
 export type Route = (typeof ROUTES)[number]
@@ -34,6 +35,7 @@ export const ROUTE_TITLES: Record<Route, string> = {
   reglages: 'Réglages',
   compte: 'Mon compte',
   recuperation: 'Retrouver mon compte',
+  aide: 'Parler à quelqu’un',
 }
 
 export function isRoute(value: string): value is Route {

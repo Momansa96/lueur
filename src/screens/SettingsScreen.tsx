@@ -147,6 +147,22 @@ export function SettingsScreen({ navigate }: SettingsScreenProps) {
         )}
       </Card>
 
+      {/* L'acces a l'aide est permanent et ne depend de rien : ni compte, ni
+          reseau au moment ou on en a besoin, ni passage par le cercle. Il est
+          place avant le reste parce que c'est ce qu'on cherche quand on cherche
+          vite. */}
+      <Card title="Parler à quelqu’un">
+        <p>
+          Des numéros de structures au Bénin, avec les heures où l’on décroche. Rien de ce que tu
+          écris ne leur est transmis.
+        </p>
+        <div className="screen__actions">
+          <Button variant="quiet" onClick={() => navigate('aide')}>
+            Voir les numéros
+          </Button>
+        </div>
+      </Card>
+
       {/* Le compte ne sert qu'au cercle : il vit dans les reglages, pas dans la
           barre de navigation, ou il suggererait une inscription obligatoire. */}
       <Card title="Mon compte">
