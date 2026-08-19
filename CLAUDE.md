@@ -124,10 +124,16 @@ npm run lint           # ESLint puis Prettier --check
 npm run lint:fix       # corrige les deux
 npm run types          # tsc -b --force sur toutes les cibles
 
+npm run migrate        # applique les migrations Postgres sur DATABASE_URL
+
 npm test               # suite complète, une fois
 npm run test:watch     # mode veille
 npx vitest run src/storage/__tests__/migrations.test.ts   # un seul fichier
 npx vitest run -t "laisse lisibles"                        # un seul test, par son nom
+
+# Les tests d'integration Postgres sont ignores sans cette variable. Ils vident le
+# schema public : jamais sur une base qui contient quelque chose. Voir docs/DEPLOIEMENT.md.
+TEST_DATABASE_URL="postgresql://postgres:lueur@localhost:55432/lueur" npm test
 
 node scripts/generate-icons.mjs   # régénère les icônes PWA après un changement de couleur
 ```

@@ -66,6 +66,43 @@ le stockage après sept jours sans visite.
 L'intégration Neon pour Vercel synchronise cette variable automatiquement, y compris pour
 les déploiements de prévisualisation. Facultatif, mais ça évite de la recopier à la main.
 
+---
+
+## Base de développement locale
+
+Procédure éprouvée le 19 août 2026. Postgres 18 en conteneur, même majeure que le
+projet Neon, sur le port 55432 pour ne pas heurter une installation existante.
+
+```sh
+podman run -d --name lueur-pg \
+  -e POSTGRES_PASSWORD=lueur -e POSTGRES_DB=lueur \
+  -p 55432:5432 docker.io/library/postgres:18-alpine
+
+export DATABASE_URL="postgresql://postgres:lueur@localhost:55432/lueur"
+npm run migrate
+```
+
+`npm run migrate` dit ce qu'il a appliqué (`Schema migre de v0 a v1.`), ne réapplique
+rien au second passage, et **sort en code 1** si `DATABASE_URL` manque ou si une
+migration échoue. Un échec de migration ne doit jamais passer inaperçu.
+
+### Les tests qui parlent à une vraie base
+
+Les tests d'intégration sont ignorés tant que `TEST_DATABASE_URL` n'est pas défini —
+la suite reste donc verte sans base, en CI comme en local :
+
+```sh
+TEST_DATABASE_URL="postgresql://postgres:lueur@localhost:55432/lueur" npm test
+```
+
+**Ils vident le schéma `public` à chaque exécution.** Ne jamais leur passer une base
+qui contient quelque chose : ni Neon, ni quoi que ce soit de partagé.
+
+Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; et
+`podman machine start` peut prendre une minute avant que `podman run` réponde.
+
+---
+
 ### Ce qui reste à faire au jalon 2
 
 Le backend Express n'existe pas encore. Il vivra dans `backend/`, exposé en fonctions
