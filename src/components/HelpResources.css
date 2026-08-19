@@ -1,0 +1,65 @@
+/*
+ * Lisible d'une main, de nuit, sur un ecran de telephone bas de gamme. Le numero
+ * est la cible principale : il est plus gros que le reste et occupe toute la
+ * largeur, parce qu'on le compose en tremblant.
+ */
+.help {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.help__item {
+  border: 1px solid var(--lueur-border);
+  border-radius: var(--lueur-radius);
+  padding: var(--lueur-gap);
+  margin-bottom: var(--lueur-gap);
+}
+
+.help__name {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+
+.help__what,
+.help__hours,
+.help__note {
+  margin: 0 0 4px;
+  color: var(--lueur-text-soft);
+  font-size: 0.92rem;
+}
+
+.help__state {
+  margin: 8px 0;
+  font-weight: 500;
+}
+
+/* L'etat ne se distingue pas que par la couleur : le texte le dit en toutes
+   lettres, une couleur seule serait illisible en plein soleil comme pour une
+   personne daltonienne. */
+.help__state--ferme {
+  color: var(--lueur-text-soft);
+}
+
+.help__numbers {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help__dial {
+  display: block;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--lueur-accent);
+  border-radius: var(--lueur-radius);
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: var(--lueur-text);
+}
