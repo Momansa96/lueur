@@ -79,6 +79,115 @@ export const MIGRATIONS: readonly Migration[] = [
           check (profile_type in ('partage', 'oreille'));
     `,
   },
+  {
+    version: 3,
+    label: 'contenu partage et signaux de crise',
+    sql: `
+      -- Ce que cette table ne contient PAS est aussi important que ce qu'elle
+      -- contient : ni check-in d'humeur, ni entree privee (D-001). Seul ce qui a
+      -- ete explicitement partage au cercle arrive ici. Le journal reste sur
+      -- l'appareil, et le modele du §6 du cahier des charges est caduc sur ce
+      -- point.
+      create table journal_entries (
+        id uuid primary key default gen_random_uuid(),
+        author_id uuid not null references accounts(id) on delete cascade,
+        body text not null,
+        -- 'en_revue' par defaut : rien n'est visible avant d'avoir ete decide.
+        -- Un defaut 'publie' rendrait toute panne du chemin de decision visible
+        -- par les utilisateurs, dans le mauvais sens.
+        status text not null default 'en_revue'
+          check (status in ('en_revue', 'publie', 'bloque')),
+        shared_at timestamptz not null default now()
+      );
+
+      -- Pas de colonne flagged_risk. La revue (§3) l'avait relevee : deux sources
+      -- de verite sur le meme fait divergent le jour ou l'une des deux ecritures
+      -- echoue. crisis_flags est la seule.
+
+      -- Le flux du cercle se lit par statut et par date, en pages courtes : pas de
+      -- defilement infini, donc pas de balayage de table.
+      create index journal_entries_feed_idx on journal_entries (status, shared_at desc);
+      create index journal_entries_author_idx on journal_entries (author_id);
+      -- La purge a 90 jours ne touche que ce contenu, jamais un compte.
+      create index journal_entries_purge_idx on journal_entries (shared_at);
+
+      create table crisis_flags (
+        id bigserial primary key,
+        -- Vise une entree ou une reponse : c'est la correction de l'incoherence
+        -- §3 de la revue, ou seule une entree pouvait etre signalee alors qu'une
+        -- reponse d'Oreille peut tout autant porter un signal.
+        target_kind text not null check (target_kind in ('entree', 'reponse')),
+        target_id uuid not null,
+        -- Volontairement sans cle etrangere. La trace doit survivre a ce qu'elle
+        -- vise : la purge a 90 jours efface le contenu partage, et une cascade
+        -- effacerait avec lui l'historique des signaux - c'est-a-dire la seule
+        -- mesure dont dispose la moderation pour savoir si elle sature. Le prix
+        -- est qu'un identifiant peut ne plus rien designer ; c'est assume.
+        -- Identifiants des motifs declenches (shared/content-filter). Stables et
+        -- greppables : c'est ce qui permet de voir qu'un motif crie trop, plutot
+        -- que de l'apprendre par les utilisateurs.
+        -- cardinality et non array_length : sur un tableau vide, array_length
+        -- rend NULL, et une contrainte CHECK passe sur NULL. La contrainte
+        -- n'aurait rien contraint, et le test l'a dit.
+        signals text[] not null check (cardinality(signals) >= 1),
+        detected_at timestamptz not null default now(),
+        reviewed_at timestamptz
+      );
+
+      -- File de moderation : uniquement ce qui n'a pas ete relu. Index partiel,
+      -- parce que la file est censee etre courte alors que la table grossit.
+      create index crisis_flags_pending_idx
+        on crisis_flags (detected_at) where reviewed_at is null;
+      create index crisis_flags_target_idx on crisis_flags (target_kind, target_id);
+    `,
+  },
+  {
+    version: 4,
+    label: 'signalements, abonnements push et role de moderation',
+    sql: `
+      -- Le role est un axe different du type de profil (D-004) : une Oreille n'est
+      -- pas une moderatrice, et l'inverse non plus. Les melanger obligerait a
+      -- choisir entre les deux le jour ou la meme personne fait les deux.
+      alter table accounts
+        add column role text not null default 'membre'
+          check (role in ('membre', 'moderation'));
+
+      create table reports (
+        id bigserial primary key,
+        -- Le signalement survit au depart de son auteur : vider la file de
+        -- moderation parce que quelqu'un supprime son compte serait un moyen
+        -- simple de faire disparaitre un signalement genant. Le lien vers la
+        -- personne, lui, disparait bien.
+        reporter_id uuid references accounts(id) on delete set null,
+        target_kind text not null check (target_kind in ('entree', 'reponse')),
+        target_id uuid not null,
+        reason text,
+        created_at timestamptz not null default now(),
+        reviewed_at timestamptz,
+        -- Un signalement par personne et par cible : re-signaler dix fois ne doit
+        -- pas peser dix fois dans la file, sinon la file se pilote depuis
+        -- l'exterieur.
+        constraint reports_unique_par_signaleur unique (reporter_id, target_kind, target_id)
+      );
+
+      create index reports_pending_idx on reports (created_at) where reviewed_at is null;
+      create index reports_target_idx on reports (target_kind, target_id);
+
+      -- Le push est hors MVP. La table est posee maintenant parce que le plan le
+      -- demande (§6.3), l'absence de table ayant ete relevee comme incoherence du
+      -- modele. Rien n'y ecrit a ce jour : sa forme suivra le fournisseur retenu,
+      -- et une migration la corrigera plutot que de la deviner aujourd'hui.
+      create table push_subscriptions (
+        id uuid primary key default gen_random_uuid(),
+        account_id uuid not null references accounts(id) on delete cascade,
+        endpoint text not null unique,
+        keys jsonb not null,
+        created_at timestamptz not null default now()
+      );
+
+      create index push_subscriptions_account_idx on push_subscriptions (account_id);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

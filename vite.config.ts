@@ -20,6 +20,10 @@ export default defineConfig({
       // leur environnement en tete (`@vitest-environment node`) : jsdom n'expose
       // pas les modules node dont depend le hachage.
       'backend/**/__tests__/**/*.spec.ts',
+      // `shared/` est du code sans environnement : ses tests tournent sous le
+      // meme jsdom que ceux de l'application, et la convention de nom suit celle
+      // de l'application (`.test.ts`), puisque c'est elle qui l'embarque.
+      'shared/**/__tests__/**/*.test.ts',
     ],
   },
 })

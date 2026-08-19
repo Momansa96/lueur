@@ -17,8 +17,28 @@ locale.
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-Prochain jalon : J3, sécurité du contenu — et il est tenu par le numéro d'aide, voir « Les
-deux seules choses qui arrêtent le développement ».
+**Jalon 3 commencé** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
+implémentation, appelée par le client pour le retour immédiat et par le serveur comme
+autorité. Il n'a **aucun appelant en production** pour l'instant, et c'est normal : ses deux
+appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le partage au cercle
+(J4). Le journal privé n'est jamais inspecté (D-001).
+
+Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
+`crisis_flags`) et **v4** (`reports`, `push_subscriptions`, rôle de modération).
+`crisis_flags` vise une entrée **ou** une réponse, et sa trace survit volontairement à la
+purge à 90 jours.
+
+**L'outil de modération existe** : `backend/modules/moderation/`, rendu par le serveur à
+`/api/moderation`, sans une ligne de JavaScript ni un octet ajouté au paquet de
+l'application. L'accès tient au rôle `moderation` sur le compte — voir `DEPLOIEMENT.md`
+pour le poser. La règle de saturation est écrite (D-005) et l'outil affiche l'état de la
+file au regard d'elle.
+
+La base de production est encore en **v2** : rien ne lit ces tables depuis l'application,
+mais `npm run migrate` est à jouer sur Neon avant de se servir de la modération en ligne.
+
+Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
+développement ».
 
 Projet personnel, dépôt GitHub privé `Momansa96/lueur`. Deux branches : `develop`, où l'on
 commite directement, et `main` = production. Voir « Manière de développer ».
@@ -51,16 +71,24 @@ vulnérable, sans revendication thérapeutique.
 docs/        documents durables
 scripts/     outillage local (generate-icons.mjs)
 src/         PWA — React + Vite + TypeScript          [en place]
-shared/      code partagé front/back : filtrage de contenu, types  [jalon 3]
+shared/      code partagé front/back : filtrage de contenu            [en place]
 backend/     Node.js + Express + TypeScript, modules par domaine    [jalon 2]
 ```
 
-**Trois cibles TypeScript à ce stade** : `tsconfig.app.json` (`src/`),
-`tsconfig.node.json` (config Vite et `scripts/`) et `tsconfig.backend.json` (`backend/`,
-`api/`), assemblées par `tsconfig.json` en mode solution. `shared/` reçoit la sienne au
-jalon 3, avec son premier module réellement utilisé — une cible pointant sur un dossier
-vide ne compile pas, et un module importé nulle part n'existe pas. C'est pourquoi les deux
-valeurs de profil sont recopiées de part et d'autre plutôt que partagées (D-004).
+**Trois cibles TypeScript** : `tsconfig.app.json` (`src/`), `tsconfig.node.json` (config
+Vite et `scripts/`) et `tsconfig.backend.json` (`backend/`, `api/`), assemblées par
+`tsconfig.json` en mode solution.
+
+**`shared/` n'a pas de cible à lui : il est inclus dans les deux qui l'utilisent.** Ce
+n'est pas un raccourci — c'est ce qui prouve que le code partagé compile réellement dans
+les deux environnements, celui du navigateur et celui de Node, à chaque `npm run types`.
+Une quatrième cible l'aurait vérifié dans un troisième environnement qui n'existe nulle
+part. Ses imports relatifs portent une extension `.js`, comme ceux du backend et pour la
+même raison (voir `DEPLOIEMENT.md`).
+
+Les deux valeurs de profil (D-004) restent malgré tout recopiées de part et d'autre : elles
+datent d'avant `shared/`, et les déplacer maintenant changerait un format persisté pour un
+gain nul.
 
 **TypeScript est épinglé en 6.0.3**, pas en 7.x : aucune version publiée de
 `typescript-eslint` n'accepte TypeScript 7 (peer `<6.1.0`), le job `lint` serait donc

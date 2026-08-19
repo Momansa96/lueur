@@ -237,6 +237,12 @@ l'outil de modération.
   serveur ne fait jamais confiance au verdict du client.
 - Le module est documenté pour ce qu'il est : un ralentisseur, pas une barrière (§2.5 de
   la revue). Ce commentaire fait partie du livrable.
+- **Faire relire les motifs en fon, en yoruba et en français local par des locuteurs**,
+  avant l'ouverture. Ce qui est dans le dépôt au 19 août 2026 est un point de départ écrit
+  sans eux : le français est couvert sérieusement, les trois autres non. Le piège est
+  documenté dans le code — en yoruba, `ku` est le verbe « mourir » **et** le mot des
+  salutations courantes, si bien qu'un motif trop large se déclencherait sur tous les
+  bonjours. C'est une action humaine, au même titre que les quatre autres.
 
 ### 6.2 Garde-fou de crise
 
@@ -265,6 +271,16 @@ Minimal mais réel, sinon la modération n'existe pas :
 - Liste des `reports` et `crisis_flags` ouverts, triés par ancienneté.
 - Lire, masquer un contenu, marquer traité ou rejeté.
 - Accès restreint, séparé du reste de l'application.
+
+**Fait le 19 août 2026** — `backend/modules/moderation/`, rendu par le serveur à
+`/api/moderation`. Une seule file, les deux origines mélangées et triées par ancienneté :
+deux files séparées produiraient deux retards séparés, dont l'un passerait inaperçu.
+L'accès tient au rôle `moderation` sur le compte, un visiteur sans le rôle reçoit un `404`.
+La règle de saturation est écrite (D-005) et affichée.
+
+Ce qui manque encore, et qui n'est pas de la modération : **rien ne crée de `reports`**
+— le signalement est un geste d'utilisateur, il arrive avec le cercle au jalon 4. La file
+sait déjà les afficher.
 
 ### Tests
 
