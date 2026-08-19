@@ -24,17 +24,39 @@ export type Migration = {
 }
 
 export const PREFERENCES_STORE = 'preferences'
+export const MOOD_STORE = 'moodCheckins'
+export const JOURNAL_STORE = 'journalEntries'
+export const JOURNAL_CREATED_AT_INDEX = 'byCreatedAt'
 
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
     label: 'preferences locales',
     apply: (database) => {
-      // Les preferences sont volontairement le seul magasin de la v1 : le check-in
-      // d'humeur et le journal arrivent au jalon 1 et exerceront donc reellement le
-      // chemin de migration, sur une base deja installee.
       if (!database.objectStoreNames.contains(PREFERENCES_STORE)) {
         database.createObjectStore(PREFERENCES_STORE, { keyPath: 'key' })
+      }
+    },
+  },
+  {
+    version: 2,
+    label: 'check-ins d humeur et journal prive',
+    apply: (database) => {
+      // La cle primaire est le jour local `AAAA-MM-JJ`. L'unicite quotidienne est
+      // donc portee par le schema : un second check-in le meme jour remplace le
+      // premier, il ne peut pas se dupliquer, et aucun chemin d'ecriture ne peut
+      // oublier la verification puisqu'il n'y a pas de verification a faire.
+      if (!database.objectStoreNames.contains(MOOD_STORE)) {
+        database.createObjectStore(MOOD_STORE, { keyPath: 'day' })
+      }
+
+      if (!database.objectStoreNames.contains(JOURNAL_STORE)) {
+        const journal = database.createObjectStore(JOURNAL_STORE, { keyPath: 'id' })
+        // Le journal se lit toujours du plus recent au plus ancien. Sans cet index,
+        // l'affichage trierait en memoire tout l'historique a chaque ouverture -
+        // acceptable a dix entrees, plus du tout a deux ans d'usage quotidien sur un
+        // telephone d'entree de gamme.
+        journal.createIndex(JOURNAL_CREATED_AT_INDEX, 'createdAt')
       }
     },
   },

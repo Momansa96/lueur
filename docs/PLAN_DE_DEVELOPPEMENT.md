@@ -4,10 +4,12 @@ Rédigé le 15 août 2026. Découle du cahier des charges v1.0, de
 [REVUE_CAHIER_DES_CHARGES.md](REVUE_CAHIER_DES_CHARGES.md) et de la décision D-001
 consignée dans [DECISIONS.md](DECISIONS.md).
 
-Les actions qui dépendent d'une démarche humaine ou administrative sont sorties de ce plan
-et suivies dans [ACTIONS_MANUELLES.md](ACTIONS_MANUELLES.md). **Aucune d'elles ne bloque
-le développement** : chacune a une valeur provisoire codée, et un garde-fou de CI empêche
-le provisoire d'atteindre la production. Le mécanisme est décrit en §2.4.
+Les contenus et démarches qui dépendent d'une action humaine ne sont plus reportés : ils se
+traitent au moment où le développement les rencontre, et **rien de provisoire n'entre dans
+le dépôt**. Les quatre actions qui ne peuvent pas être produites depuis une session de code
+— ressource d'aide, démarche APDP, nom de domaine, noyau d'Oreilles — arrêtent le
+développement de la fonctionnalité concernée. Voir « Manière de développer » dans le
+`CLAUDE.md` du projet.
 
 **Sommaire** — 1. Principes · 2. Socle technique · 3. Jalon 0 · 4. Jalon 1 · 5. Jalon 2 ·
 6. Jalon 3 · 7. Jalon 4 · 8. Jalon 5 · 9. Jalon 6 · 10. Ce qui reste hors périmètre
@@ -29,9 +31,9 @@ la revue.
 complète et utile, sans compte ni serveur. C'est le repli si le reste prend l'eau, et
 c'est ce qui permet de tester avec de vraies personnes très tôt.
 
-**Ordre de branche** : le travail part de `develop` et y retourne. Une branche par sujet,
-nommée en français (`feat/check-in-humeur-fuseau-local`). Une merge request référence son
-ticket par `Closes #N`.
+**Ordre de branche** : on commite directement sur `develop`. Pas de branche par sujet, pas
+de pull request, pas d'issues. `develop` est promue vers `main` à la livraison, sur accord
+explicite.
 
 ---
 
@@ -63,7 +65,7 @@ deux copies divergeraient, et c'est la copie serveur qui compte.
 | Front | React + Vite + TypeScript, PWA | Conforme au cahier des charges |
 | Stockage local | IndexedDB, encapsulé dans `src/storage/` | Jamais d'accès direct depuis un écran |
 | Backend | Node.js + Express + TypeScript | Découpage par domaine sous `modules/`, comme la convention le prévoit |
-| Base | Postgres | Emplacement à trancher — voir ACTIONS_MANUELLES A-009 |
+| Base | Postgres | Neon, région Francfort, backend co-localisé — voir D-002, qui renverse les §4.4 et §7.4 de la revue |
 | Session | Jeton opaque en cookie `httpOnly` + `SameSite=Strict` | Corrige le défaut §2.4 de la revue |
 | Tests | Vitest côté app (`__tests__/<sujet>.test.ts`), Jest ou Vitest côté backend (`<sujet>.spec.ts`) | |
 
@@ -71,36 +73,15 @@ deux copies divergeraient, et c'est la copie serveur qui compte.
 
 ### 2.3 Intégration continue, dès le jalon 0
 
-Quatre jobs, sur chaque merge request :
+Trois jobs, à chaque push sur `develop` et sur `main` :
 
 1. `lint` — ESLint + Prettier, front et back.
-2. `types` — `tsc --noEmit` sur les trois cibles (`src/`, `backend/`, `shared/`).
+2. `types` — `tsc --noEmit` sur les cibles existantes (`src/` aujourd'hui ; `shared/` et
+   `backend/` reçoivent la leur avec leur premier module réellement utilisé).
 3. `tests` — la suite complète. Un test non exécuté par la CI ne protège rien.
-4. `provisoire` — voir ci-dessous. Non bloquant sur `develop`, **bloquant** sur la branche
-   de production.
 
-### 2.4 Le mécanisme qui empêche les actions manuelles de bloquer le code
-
-Chaque dépendance à une action humaine est codée avec une **valeur provisoire** et un
-**marqueur greppable** de la forme `PROVISOIRE_<SUJET>` placé en commentaire au-dessus.
-
-```ts
-// PROVISOIRE_RESSOURCE_AIDE — voir ACTIONS_MANUELLES A-002.
-// Aucun numéro n'a été validé. Ne doit jamais partir en production en l'état.
-export const RESSOURCES_AIDE = [{ nom: 'A DEFINIR', numero: null, horaires: null }]
-```
-
-Le job `provisoire` de la CI fait un `grep -rn 'PROVISOIRE_'` sur `src/`, `backend/` et
-`shared/` :
-
-- sur `develop` : il **liste** les marqueurs restants et passe. C'est l'inventaire de ce
-  qui reste à obtenir, mis à jour tout seul.
-- sur la branche de production : il **échoue** si un seul marqueur subsiste.
-
-Le développement avance donc sans attendre quoi que ce soit, et il devient impossible de
-livrer un numéro d'aide non vérifié ou une liste de mots-clés vide. Le job liste aussi son
-inventaire dans la sortie, de sorte que l'écart entre ce qui est codé et ce qui est obtenu
-reste visible sans tenir de tableau à la main.
+Comme on pousse directement sur `develop`, **ces trois jobs sont la revue**. Un push rouge
+se corrige tout de suite.
 
 ---
 
@@ -115,9 +96,8 @@ IndexedDB, et la relit après redémarrage du téléphone.
 
 - Initialiser le dépôt : `develop`, branche de production, `.gitignore`, `CLAUDE.md` du
   projet.
-- Vite + React + TypeScript. Configuration des trois cibles TypeScript.
-- Les quatre jobs de CI (§2.3), y compris `provisoire` dès maintenant : le mécanisme ne
-  vaut que s'il existe avant le premier marqueur.
+- Vite + React + TypeScript. Configuration des cibles TypeScript.
+- Les trois jobs de CI (§2.3).
 - Manifest PWA, icônes, service worker minimal (coquille applicative en cache, pas de
   cache de données).
 - **Couche `src/storage/`** : ouverture de la base IndexedDB, **numéro de version et
@@ -162,8 +142,8 @@ journal, couper le réseau, tout relire, rouvrir le lendemain et voir l'historiq
 
 ### 4.3 Journal guidé privé
 
-- Prompts tournants issus de `src/data/prompts.ts` — liste provisoire au départ, marqueur
-  `PROVISOIRE_PROMPTS_JOURNAL` (action A-005).
+- Prompts tournants issus de `src/data/prompts.ts` — 15 à 20 questions, validées avant
+  d'être commitées.
 - Pas de champ libre à l'ouverture : on entre par un prompt.
 - Limite de caractères validée à la saisie.
 - Journal privé illimité, stocké localement.
@@ -211,10 +191,10 @@ fonctionne plus.
 - Backend Express, structure par domaines, configuration, connexion Postgres, migrations.
 - Schéma initial : `users`, et la table des tentatives de récupération. **Ni
   `mood_entries` ni les entrées privées** — ils restent sur l'appareil (D-001).
-- **Génération du code de récupération** : au moins 60 bits d'entropie, 5 à 6 mots tirés
-  d'une liste de 2048. Format `lueur-<prefixe public>-<mots secrets>` : le préfixe est
-  stocké en clair et indexé pour permettre la recherche, le reste est haché. Fondement :
-  §2.3 de la revue.
+- **Génération du code de récupération** : six mots tirés de la liste BIP39 française
+  figée dans le dépôt, soit 66 bits (D-003 — cinq mots n'en donneraient que 55). Format
+  `lueur-<prefixe public>-<mots secrets>` : le préfixe est stocké en clair et indexé pour
+  permettre la recherche, le reste est haché. Fondement : §2.3 de la revue.
 - Affichage unique du code, avec l'avertissement sur la perte définitive **et** sur le
   fait qu'il ne récupère pas le journal (D-001).
 - **Session** : jeton opaque en cookie `httpOnly` + `SameSite=Strict`, révocable.
@@ -250,8 +230,9 @@ l'outil de modération.
 
 - Blocage des coordonnées : numéros, liens, identifiants de réseaux sociaux, adresses
   e-mail, **y compris les formes écrites en toutes lettres ou espacées**.
-- Détection de signaux de risque : liste de motifs, provisoire au départ, marqueur
-  `PROVISOIRE_MOTS_CLES_RISQUE` (action A-006).
+- Détection de signaux de risque : liste de motifs couvrant le français, l'argot local et
+  si possible le fon et le yoruba, périphrases et faux positifs évidents compris. Elle
+  s'écrit et se valide avant le code qui l'utilise.
 - Exécuté côté client pour le retour immédiat, **et côté serveur comme autorité**. Le
   serveur ne fait jamais confiance au verdict du client.
 - Le module est documenté pour ce qu'il est : un ralentisseur, pas une barrière (§2.5 de
@@ -262,7 +243,8 @@ l'outil de modération.
 - À la soumission, avant toute publication.
 - **La ressource d'aide s'affiche immédiatement à l'écran**, indépendamment du sort de la
   publication. C'est le correctif du défaut §2.1 de la revue, et il n'est pas négociable.
-- Contenu de la ressource : provisoire, marqueur `PROVISOIRE_RESSOURCE_AIDE` (A-002).
+- Contenu de la ressource : **obtenu et composé pour de vrai avant d'être codé**. C'est
+  l'une des quatre actions qui arrêtent le développement.
 - L'entrée n'est pas publiée dans le cercle ; elle bascule dans le journal privé local de
   la personne, avec un message qui ne se lit pas comme un rejet.
 - Enregistrement dans `crisis_flags`, table capable de viser **aussi bien une entrée
@@ -308,8 +290,9 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 
 - Partage d'une entrée du journal vers le cercle : **copie explicite** du contenu local
   vers le serveur, avec confirmation de ce qui part. Le journal local reste la source.
-- Tags d'affinité, liste fermée, provisoire au départ — marqueur `PROVISOIRE_TAGS`
-  (A-004).
+- Tags d'affinité, liste fermée d'une quinzaine d'entrées, arrêtée avant d'être codée :
+  des états, jamais des situations, un tag trop précis étant identifiant dans une petite
+  communauté.
 - Flux du cercle, filtré par tags. **Pas de scroll infini** : pagination explicite,
   volumes courts.
 - Réponses de soutien, **quota par entrée reçue (2 ou 3), pas par Oreille émettrice**.
@@ -350,15 +333,15 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 
 - Écran de consentement, avec **enregistrement de la version consentie et de
   l'horodatage**. Sans version, on ne sait pas à quoi la personne a consenti.
-- CGU, politique de confidentialité, mentions — textes provisoires, marqueur
-  `PROVISOIRE_TEXTES_LEGAUX` (A-007).
+- CGU, politique de confidentialité, mentions — rédigés et relus avant d'être commités.
 - Métriques : taux de complétion du check-in, part cercle contre privé, délai de réponse,
   signalements traités, désabonnements, et **la part des entrées partagées restées sans
   aucune réponse** — métrique de sécurité produit ajoutée par la revue.
 - Blocage d'un utilisateur, masquage d'une entrée pour soi.
-- Vérification que le job `provisoire` passe sur la branche de production : **c'est le
-  feu vert de livraison.** S'il échoue, il nomme précisément ce qui manque.
-- Test avec un groupe fermé, avec le noyau d'Oreilles recruté au préalable (A-011).
+- Relecture de toutes les chaînes visibles : aucune valeur non validée, aucun numéro non
+  composé, aucun texte non relu. C'est le feu vert de livraison, et il se fait à la main
+  depuis la suppression du garde-fou de CI.
+- Test avec un groupe fermé, avec le noyau d'Oreilles recruté au préalable.
 
 ---
 

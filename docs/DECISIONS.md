@@ -7,6 +7,54 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-003 — Six mots, et la liste BIP39 française figée dans le dépôt
+
+**Date** : 19 août 2026 · **Statut** : retenue
+
+Le code de récupération tire **six mots** de la liste BIP39 française, recopiée telle quelle
+dans un fichier du dépôt — pas une dépendance npm.
+
+**Six et non « cinq à six »** : 2048 mots portent 11 bits chacun. Cinq mots donnent 55 bits,
+sous le plancher de 60 exigé par la revue §2.3 ; six en donnent 66. Les trois documents qui
+écrivaient « au moins 60 bits, 5 à 6 mots » se contredisaient.
+
+**Figée plutôt qu'importée** : la liste fait partie du format persisté. Un mot réordonné par
+une montée de version invaliderait des codes déjà remis à des gens, sans correction à
+distance possible. Un test épingle sa longueur et son empreinte.
+
+**Deux conséquences à l'écriture** : la saisie se normalise (minuscules, accents retirés) —
+un code se retape à la main sur un clavier Android, dans un mauvais moment. Et aucune
+validation mot à mot côté client, qui redonnerait l'indice que le message d'échec unique
+retire.
+
+---
+
+## D-002 — Monorepo sur Vercel, base chez Neon
+
+**Date** : 19 août 2026 · **Statut** : retenue · **Décideur** : Ednord
+
+Tout le dépôt part sur **Vercel** — la PWA et le backend dans le même monorepo — et la base
+est un **Postgres Neon en région Francfort** (`aws-eu-central-1`), la plus proche du Bénin
+que Neon propose. Les fonctions Vercel se règlent sur la même région (`fra1`) : c'est la
+seule chose à ne pas rater, une base à Francfort servie depuis Washington paierait un
+aller-retour sur chaque requête.
+
+**Pourquoi ça suffit largement.** Lueur est un side project en MVP, et D-001 vide le chemin
+quotidien de tout appel serveur : check-in, journal, tableau d'humeur sont locaux. Le
+serveur ne voit que la création de compte, la récupération et le partage au cercle — des
+gestes rares, délibérés, où une seconde d'attente ne coûte rien tant que l'interface la
+montre honnêtement plutôt que d'afficher un succès avant confirmation.
+
+Le démarrage à froid de Neon et la latence Cotonou-Francfort sont donc acceptés tels quels.
+Si un test réel les rend pénibles, la veille se désactive sur un plan payant — c'est la
+première dépense à envisager, pas un sujet d'architecture.
+
+**Ce qui reste ouvert** : la forme exacte du backend Express sur Vercel (fonctions
+serverless sous `api/`) se tranche en l'écrivant. Le jalon 2 se développe contre un Postgres
+local, l'URL Neon arrive au premier déploiement.
+
+---
+
 ## D-001 — Le journal et l'humeur restent sur l'appareil
 
 **Date** : 15 août 2026 · **Statut** : retenue · **Décideur** : Ednord

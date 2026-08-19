@@ -38,16 +38,3 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-
-  # Voir scripts/provisoire.sh et docs/ACTIONS_MANUELLES.md.
-  # Sur develop et sur les pull requests, ce job liste ce qui reste a obtenir sans
-  # bloquer. Sur main - la branche de production - il echoue tant qu'un marqueur
-  # subsiste : c'est ce qui rend impossible de livrer un numero d'aide non verifie.
-  provisoire:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Inventaire des marqueurs provisoires
-        env:
-          STRICT: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
-        run: scripts/provisoire.sh

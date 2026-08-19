@@ -1,0 +1,53 @@
+.mood-history {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.mood-history__day {
+  flex: 1 0 auto;
+  min-width: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mood-history__track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-bottom: 1px solid var(--lueur-border);
+}
+
+.mood-history__point {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-bottom: -5px;
+  border-radius: 50%;
+  background: var(--lueur-accent);
+}
+
+/* Un jour sans check-in reste vide : aucune marque, aucune interpolation. */
+.mood-history__empty {
+  display: block;
+  height: 100%;
+}
+
+/* Les libelles restent dans l'arbre d'accessibilite : le graphique n'est pas la
+   seule facon de lire l'historique. */
+.mood-history__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
