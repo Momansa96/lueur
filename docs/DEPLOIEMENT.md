@@ -24,6 +24,13 @@ En ligne de commande, l'équivalent est `npx vercel` (prévisualisation) puis
 
 ### Ce que `vercel.json` règle, et pourquoi il ne faut pas le supprimer
 
+**La réécriture de `/api/(.*)` vers `/api`, en premier.** `api/index.ts` ne sert que le
+chemin `/api` exactement : sans cette règle, `POST /api/comptes` ne trouve aucune fonction
+et tombe dans la réécriture suivante, qui rend l'`index.html` de l'application. Le client
+reçoit alors du HTML là où il attend du JSON, et traite ça comme une panne serveur.
+Constaté en production le 19 août 2026, avant l'ajout de la règle. **L'ordre compte** : la
+première règle qui correspond gagne.
+
 **La réécriture vers `index.html`.** Le routeur est écrit à la main et utilise de vraies
 URL (`/journal`, `/humeur`, `/historique`, `/reglages`) via `pushState`. Sans réécriture,
 rafraîchir la page sur `/journal` — ou rouvrir la PWA installée, qui redémarre sur la
@@ -119,16 +126,53 @@ Vérifié le 19 août 2026 : `GET https://lueur-seven.vercel.app/api/session` re
 dossier `api/` n'existe pas — la requête ne trouve aucune fonction et tombe dans la
 réécriture vers l'application.
 
-### Les deux points à vérifier au premier déploiement du backend
+### Ce que le premier déploiement du backend a appris
 
-Ils ne peuvent pas l'être depuis un poste : ils demandent un déploiement réel.
+Mesuré en production le 19 août 2026, juste après la promotion du jalon 2.
 
-1. **`DATABASE_URL` doit être posée sur le projet Vercel** (chaîne `-pooler` de Neon), et
-   les migrations appliquées sur la base Neon — `npm run migrate` avec cette URL. Un
-   backend déployé sur une base sans schéma échoue à la première création de compte.
-2. **Le routage de `/api/...`.** La réécriture `/(.*) → /index.html` ne s'applique
-   qu'après le système de fichiers, donc après les fonctions ; mais `api/index.ts` ne sert
-   que `/api`, pas ses sous-chemins. Si `POST /api/comptes` rend l'`index.html` de
-   l'application plutôt que du JSON, c'est ce point : il faut alors une réécriture
-   `/api/(.*) → /api` **placée avant** celle de l'application. À trancher sur une
-   prévisualisation de `develop`, pas en production.
+- **La PWA est bien la nouvelle** : l'empreinte de l'asset servi
+  (`index-CXT94MQ2.js`) est identique à celle du `npm run build` local.
+- **`GET /api` rend un 500 `FUNCTION_INVOCATION_FAILED`.** La fonction est déployée, elle
+  échoue à l'invocation. C'est le comportement voulu de `backend/config/env.ts` quand
+  `DATABASE_URL` manque : le pool est construit au niveau du module, donc l'import lève
+  `LUEUR_CONFIG_MANQUANTE DATABASE_URL`. Le motif se lit dans les journaux d'exécution du
+  projet Vercel — c'est là qu'il faut regarder avant de supposer autre chose.
+- **`GET /api/session` rendait l'`index.html`**, pas du JSON : sous-chemins avalés par la
+  réécriture de l'application. D'où la règle `/api/(.*)` ajoutée au-dessus.
+
+### Ce qui reste à faire pour que le backend serve en production
+
+1. **Poser `DATABASE_URL` sur le projet Vercel** (chaîne `-pooler` de Neon), pour
+   l'environnement Production.
+2. **Appliquer les migrations sur la base Neon** : `DATABASE_URL="…" npm run migrate`
+   depuis un poste. Un backend déployé sur une base sans schéma échoue à la première
+   création de compte. La commande dit ce qu'elle applique et sort en code 1 si elle
+   échoue.
+3. **Redéployer**, puis vérifier dans cet ordre — chaque étape suppose la précédente :
+
+```sh
+# 1. La fonction démarre : du JSON, pas du HTML, pas de 500.
+curl -i https://lueur-seven.vercel.app/api/session          # -> {"connecte":false}
+
+# 2. Le chemin complet jusqu'a la base, cookie compris.
+curl -i -c /tmp/lueur.txt -X POST https://lueur-seven.vercel.app/api/comptes
+#    -> 201 et un code « lueur-... » ; l'en-tete set-cookie porte lueur_session
+
+# 3. La session est reconnue avec le cookie, et elle seule.
+curl -s -b /tmp/lueur.txt https://lueur-seven.vercel.app/api/session   # -> connecte: true
+curl -s https://lueur-seven.vercel.app/api/comptes/profil              # -> 401
+
+# 4. Le profil, lu puis change.
+curl -s -b /tmp/lueur.txt https://lueur-seven.vercel.app/api/comptes/profil
+curl -s -b /tmp/lueur.txt -X PUT -H 'content-type: application/json' \
+  -d '{"profil":"oreille"}' https://lueur-seven.vercel.app/api/comptes/profil
+
+# 5. Nettoyage : le compte de test ne reste pas en base.
+curl -i -b /tmp/lueur.txt -X DELETE https://lueur-seven.vercel.app/api/comptes  # -> 204
+rm /tmp/lueur.txt
+```
+
+Puis le même parcours dans un navigateur, qui est le seul à prouver le reste : créer un
+compte depuis les réglages, noter le code, choisir un profil, **le retaper dans une fenêtre
+de navigation privée** pour vérifier qu'on retrouve le compte et son profil, et supprimer
+le compte. C'est le livrable vérifiable du jalon 2.
