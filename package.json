@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix && prettier --write .",
-    "types": "tsc -b --force",
+    "types": "tsc -b --force && npm run types:function",
+    "types:function": "tsc --ignoreConfig --noEmit --module nodenext --moduleResolution nodenext --target es2023 --types node --skipLibCheck --verbatimModuleSyntax api/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "migrate": "tsx backend/data/migrate-cli.ts"

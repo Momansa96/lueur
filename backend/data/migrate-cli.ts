@@ -8,9 +8,9 @@
  * Sort en code 1 sur echec. Un echec de migration ne doit jamais passer inapercu.
  */
 
-import { getPool, closePool } from './pool'
-import { migrate, readSchemaVersion } from './migrate'
-import { SCHEMA_VERSION } from './migrations'
+import { getPool, closePool } from './pool.js'
+import { migrate, readSchemaVersion } from './migrate.js'
+import { SCHEMA_VERSION } from './migrations.js'
 
 async function main(): Promise<void> {
   const pool = getPool()

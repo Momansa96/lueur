@@ -10,8 +10,8 @@
 
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { FRENCH_WORDS, FRENCH_WORDS_SHA256 } from '../wordlist'
-import { WORDLIST_SIZE, assertWordlist, normalizeCode } from '../recovery-code'
+import { FRENCH_WORDS, FRENCH_WORDS_SHA256 } from '../wordlist.js'
+import { WORDLIST_SIZE, assertWordlist, normalizeCode } from '../recovery-code.js'
 
 describe('liste BIP39 francaise', () => {
   it('compte exactement 2048 mots', () => {

@@ -9,7 +9,7 @@
  */
 
 import type { Pool } from 'pg'
-import { MIGRATIONS, migrationsToApply, type Migration } from './migrations'
+import { MIGRATIONS, migrationsToApply, type Migration } from './migrations.js'
 
 const VERSION_TABLE = `
   create table if not exists schema_version (

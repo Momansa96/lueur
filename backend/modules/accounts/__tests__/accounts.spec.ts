@@ -11,8 +11,8 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Pool } from 'pg'
-import { migrate } from '../../../data/migrate'
-import { TEST_DATABASE_URL, resetSchema, testPool } from '../../../test-support/schema'
+import { migrate } from '../../../data/migrate.js'
+import { TEST_DATABASE_URL, resetSchema, testPool } from '../../../test-support/schema.js'
 import {
   closeSession,
   createAccount,
@@ -21,8 +21,8 @@ import {
   readProfile,
   recoverAccount,
   updateProfile,
-} from '../accounts.service'
-import { FRENCH_WORDS } from '../wordlist'
+} from '../accounts.service.js'
+import { FRENCH_WORDS } from '../wordlist.js'
 
 const SCHEMA = 'test_comptes'
 const suite = TEST_DATABASE_URL === undefined ? describe.skip : describe

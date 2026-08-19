@@ -12,9 +12,9 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Pool } from 'pg'
-import { migrate, readSchemaVersion } from '../migrate'
-import { MIGRATIONS, SCHEMA_VERSION, migrationsToApply } from '../migrations'
-import { TEST_DATABASE_URL, resetSchema, tablesIn, testPool } from '../../test-support/schema'
+import { migrate, readSchemaVersion } from '../migrate.js'
+import { MIGRATIONS, SCHEMA_VERSION, migrationsToApply } from '../migrations.js'
+import { TEST_DATABASE_URL, resetSchema, tablesIn, testPool } from '../../test-support/schema.js'
 
 const SCHEMA = 'test_migrations'
 const suite = TEST_DATABASE_URL === undefined ? describe.skip : describe

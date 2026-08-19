@@ -9,10 +9,10 @@
  * le pool sont donc construits au niveau du module, pas par requete.
  */
 
-import { getPool } from '../backend/data/pool'
-import { readConfig } from '../backend/config/env'
-import { createApp } from '../backend/app'
-import { FRENCH_WORDS } from '../backend/modules/accounts/wordlist'
+import { getPool } from '../backend/data/pool.js'
+import { readConfig } from '../backend/config/env.js'
+import { createApp } from '../backend/app.js'
+import { FRENCH_WORDS } from '../backend/modules/accounts/wordlist.js'
 
 export default createApp({
   pool: getPool(),

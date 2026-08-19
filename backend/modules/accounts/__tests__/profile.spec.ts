@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PROFILE, PROFILE_TYPES, parseProfileType } from '../profile'
+import { DEFAULT_PROFILE, PROFILE_TYPES, parseProfileType } from '../profile.js'
 
 describe('valeurs de profil', () => {
   it('sont exactement celles ecrites dans la migration v2', () => {

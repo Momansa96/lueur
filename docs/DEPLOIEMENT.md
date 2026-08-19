@@ -140,17 +140,42 @@ Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; 
 - Le backend (`backend/`, exposé par `api/index.ts`) est déployé mais **ne sert pas
   encore** : voir les deux points ci-dessous.
 
+### Le piège TypeScript de la fonction Vercel
+
+**Tous les imports relatifs de `backend/` et `api/` portent une extension `.js`
+explicite.** Ce n'est pas un style, c'est une condition de déploiement.
+
+Le constructeur Vercel compile la fonction en lisant le `tsconfig.json` de la **racine**
+— qui n'est qu'une solution `references`, sans `compilerOptions`. Il retombe donc sur une
+résolution `node16`/`nodenext`, alors que `tsconfig.backend.json` travaille en `bundler`.
+Sans extension, la compilation échoue avec des `TS2835` **pendant que `npm run types`
+reste vert en local**, et le déploiement sert une fonction cassée : `500
+FUNCTION_INVOCATION_FAILED`, sans un mot dans la réponse.
+
+Reproduire l'erreur sans déployer, avant de pousser une modification du backend :
+
+```sh
+npx tsc --ignoreConfig --noEmit --module nodenext --moduleResolution nodenext \
+  --target es2023 --types node --skipLibCheck --verbatimModuleSyntax api/index.ts
+```
+
+Les deux résolutions acceptent l'extension. La retirer ne casserait que la production.
+
 ### Ce que le premier déploiement du backend a appris
 
 Mesuré en production le 19 août 2026, juste après la promotion du jalon 2.
 
 - **La PWA est bien la nouvelle** : l'empreinte de l'asset servi
   (`index-CXT94MQ2.js`) est identique à celle du `npm run build` local.
-- **`GET /api` rend un 500 `FUNCTION_INVOCATION_FAILED`.** La fonction est déployée, elle
-  échoue à l'invocation. C'est le comportement voulu de `backend/config/env.ts` quand
-  `DATABASE_URL` manque : le pool est construit au niveau du module, donc l'import lève
-  `LUEUR_CONFIG_MANQUANTE DATABASE_URL`. Le motif se lit dans les journaux d'exécution du
-  projet Vercel — c'est là qu'il faut regarder avant de supposer autre chose.
+- **`GET /api` rend un 500 `FUNCTION_INVOCATION_FAILED`.** Deux causes possibles, et il a
+  fallu les journaux de *build* pour trancher : la compilation de la fonction échouait sur
+  des `TS2835` (voir ci-dessus). L'autre cause, à garder en tête pour la prochaine fois,
+  est le comportement voulu de `backend/config/env.ts` quand `DATABASE_URL` manque —
+  le pool étant construit au niveau du module, l'import lève `LUEUR_CONFIG_MANQUANTE
+  DATABASE_URL`. **Les deux se distinguent sans deviner** : une erreur applicative sort en
+  JSON (`{"erreur":…}`), un plantage à l'import sort en texte brut avec
+  `x-vercel-error: FUNCTION_INVOCATION_FAILED`. Et une variable d'environnement ajoutée
+  **après** un déploiement n'y entre pas : il faut redéployer.
 - **`GET /api/session` rendait l'`index.html`**, pas du JSON : sous-chemins avalés par la
   réécriture de l'application. D'où la règle `/api/(.*)` ajoutée au-dessus.
 

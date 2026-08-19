@@ -12,7 +12,7 @@
  */
 
 import { Pool } from 'pg'
-import { readConfig } from '../config/env'
+import { readConfig } from '../config/env.js'
 
 let pool: Pool | undefined
 

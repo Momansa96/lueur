@@ -129,7 +129,11 @@ npm run preview        # sert le build (nécessaire pour tester le service worke
 
 npm run lint           # ESLint puis Prettier --check
 npm run lint:fix       # corrige les deux
-npm run types          # tsc -b --force sur toutes les cibles
+npm run types          # tsc -b --force sur toutes les cibles, puis types:function
+npm run types:function # compile api/index.ts comme Vercel le fait (nodenext).
+                       # Les imports relatifs de backend/ et api/ portent une
+                       # extension .js pour ca : sans elle, la fonction ne compile
+                       # pas en ligne alors que tsc -b reste vert. Voir DEPLOIEMENT.md.
 
 npm run migrate        # applique les migrations Postgres sur DATABASE_URL
 
