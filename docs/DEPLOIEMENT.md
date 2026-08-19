@@ -71,17 +71,30 @@ postgresql://<utilisateur>:<mot de passe>@<point d'acces>.eu-central-1.aws.neon.
 Sur un projet créé par défaut, l'utilisateur est `neondb_owner`, la base `neondb`, le mot
 de passe commence par `npg_`, et le point d'accès ressemble à `ep-<deux mots>-<identifiant>`.
 
-**Neon en propose deux formes, et elles ne servent pas au même usage** — elles ne diffèrent
-que par le suffixe `-pooler` sur le point d'accès :
+**Neon en propose deux formes**, qui ne diffèrent que par le suffixe `-pooler` sur le point
+d'accès. C'est **celle avec `-pooler`** qui va dans la variable du projet Vercel : les
+fonctions sont éphémères et nombreuses, sans le pool côté Neon elles épuisent les
+connexions Postgres.
 
-| Forme | Où | Pourquoi |
-|---|---|---|
-| `ep-…-pooler.eu-central-1.aws.neon.tech` | **Vercel**, variable du projet | Les fonctions sont éphémères et nombreuses ; sans le pool côté Neon, elles épuisent les connexions Postgres. |
-| `ep-….eu-central-1.aws.neon.tech` | **Les migrations**, depuis un poste | Connexion directe. Le pool de Neon travaille en mode transaction : c'est le mauvais canal pour du DDL, et une migration doit passer entièrement ou pas du tout. |
+**Pour les migrations, la chaîne `-pooler` fait l'affaire** : `npm run migrate` est passé
+avec elle le 19 août 2026 (`Schema migre de v0 a v2.`). Le pool de Neon travaille en mode
+transaction, ce qui rend la forme directe plus sûre pour du DDL long ou multi-instructions
+— mais ce n'est pas un prérequis, et une seule chaîne à gérer vaut mieux que deux.
 
-Deux détails qui évitent de chercher : `eu-central-1` doit bien être là, c'est Francfort
-(D-002) ; et `channel_binding=require` est ignoré par le client `pg`, sa présence n'est
-pas un problème.
+Trois détails qui évitent de chercher :
+
+- `eu-central-1` doit bien être là, c'est Francfort (D-002).
+- `channel_binding=require` est ignoré par le client `pg`, sa présence n'est pas un
+  problème.
+- `pg` avertit que `sslmode=require` est aujourd'hui traité comme `verify-full`, et que
+  ça changera en `pg` v9 pour suivre `libpq` — donc vers des garanties **plus faibles**.
+  Le jour de cette montée de version, écrire `sslmode=verify-full` explicitement conserve
+  le comportement actuel. L'avertissement au démarrage est normal, pas une erreur.
+
+**Une chaîne qui a transité par un canal non sûr — conversation, capture d'écran, ticket —
+est compromise : elle se remplace.** Console Neon → Roles → `neondb_owner` → Reset
+password, puis mise à jour de la variable sur Vercel **et redéploiement**, faute de quoi le
+déploiement en cours garde l'ancienne valeur.
 
 ### Où vit la chaîne de connexion
 
@@ -136,9 +149,18 @@ Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; 
 
 - **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, promue au
   **jalon 2** le 19 août 2026.
-- **Projet Neon créé**, région Francfort (D-002).
-- Le backend (`backend/`, exposé par `api/index.ts`) est déployé mais **ne sert pas
-  encore** : voir les deux points ci-dessous.
+- **Base Neon**, région Francfort (D-002), schéma en **v2** — migrations appliquées le
+  19 août 2026.
+- **Le backend sert.** Le parcours complet du jalon 2 a été joué contre la production le
+  19 août 2026 : création de compte (`201`, cookie `HttpOnly; Secure; SameSite=Strict`),
+  session reconnue avec cookie et refusée sans, profil lu à `partage` puis passé à
+  `oreille`, valeur inventée refusée en `400` sans altérer le profil, **récupération
+  depuis un autre navigateur avec le seul code — profil compris**, code retapé en
+  majuscules avec espaces accepté, code faux refusé avec le message unique, suppression en
+  `204`, et code devenu inutilisable ensuite. Les deux comptes de test ont été supprimés.
+
+Ce qui suit garde la trace de ce qui a coincé, parce que rien de tout ça n'était visible
+depuis un poste.
 
 ### Le piège TypeScript de la fonction Vercel
 
@@ -179,14 +201,17 @@ Mesuré en production le 19 août 2026, juste après la promotion du jalon 2.
 - **`GET /api/session` rendait l'`index.html`**, pas du JSON : sous-chemins avalés par la
   réécriture de l'application. D'où la règle `/api/(.*)` ajoutée au-dessus.
 
-### Ce qui reste à faire pour que le backend serve en production
+### La séquence de mise en service, à rejouer sur tout nouvel environnement
 
 1. **Poser `DATABASE_URL` sur le projet Vercel** (chaîne `-pooler` de Neon), pour
-   l'environnement Production.
+   l'environnement voulu. À ce jour la variable n'existe que sur **Production** : les
+   déploiements de prévisualisation de `develop` planteront donc à l'import tant qu'elle
+   n'est pas ajoutée sur **Preview**, alors que c'est là qu'il faudrait éprouver le
+   backend avant de promouvoir.
 2. **Appliquer les migrations sur la base Neon** : `DATABASE_URL="…" npm run migrate`
-   depuis un poste, avec la chaîne **sans** `-pooler`. Un backend déployé sur une base sans
-   schéma échoue à la première création de compte. La commande dit ce qu'elle applique et
-   sort en code 1 si elle échoue.
+   depuis un poste. Un backend déployé sur une base sans schéma échoue à la première
+   création de compte. La commande dit ce qu'elle applique et sort en code 1 si elle
+   échoue.
 3. **Redéployer**, puis vérifier dans cet ordre — chaque étape suppose la précédente :
 
 ```sh
