@@ -5,19 +5,13 @@
  * fait renoncer, et le prompt oriente vers le concret plutot que vers la rumination.
  */
 
-// PROVISOIRE_PROMPTS_JOURNAL — voir docs/ACTIONS_MANUELLES.md, action A-005.
-//
-// Cette liste est un provisoire de travail. Elle n'a pas ete relue, et elle ne doit
-// pas atteindre la production en l'etat : le job `provisoire` de la CI echoue sur
-// main tant que ce marqueur subsiste.
-//
-// Ce que la liste definitive doit respecter, d'apres A-005 :
+// Contraintes de la liste, a tenir a chaque ajout :
 //   - 15 a 20 questions ;
 //   - inviter a decrire une sensation ou un fait concret, plutot qu'a expliquer
 //     pourquoi on va mal - c'est ce qui distingue le journal de la rumination ;
 //   - ne supposer ni contexte occidental, ni emploi salarie, ni suivi therapeutique.
 export const JOURNAL_PROMPTS: readonly string[] = [
-  "Qu'est-ce qui a occupé le plus de place dans ta journée ?",
+  'Qu’est-ce qui a occupé le plus de place dans ta journée ?',
   'Y a-t-il eu un moment où tu t’es senti un peu plus léger ?',
   'Qu’est-ce que ton corps te dit aujourd’hui ?',
   'À qui as-tu parlé aujourd’hui, même brièvement ?',

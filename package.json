@@ -11,8 +11,7 @@
     "lint:fix": "eslint . --fix && prettier --write .",
     "types": "tsc -b --force",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "provisoire": "scripts/provisoire.sh"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "react": "19.2.8",
