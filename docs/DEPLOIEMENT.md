@@ -60,9 +60,28 @@ le stockage après sept jours sans visite.
    Neon propose. Les fonctions Vercel doivent être réglées sur la même région (`fra1`) :
    une base à Francfort servie depuis Washington paierait un aller-retour sur chaque
    requête.
-3. Récupérer la chaîne de connexion. Neon en propose deux : prendre **celle qui contient
-   `-pooler`**. Les fonctions Vercel sont éphémères et nombreuses ; sans pool, elles
-   épuisent les connexions Postgres.
+3. Récupérer la chaîne de connexion (console Neon → **Connect**).
+
+### À quoi ressemble `DATABASE_URL`
+
+```
+postgresql://<utilisateur>:<mot de passe>@<point d'acces>.eu-central-1.aws.neon.tech/<base>?sslmode=require&channel_binding=require
+```
+
+Sur un projet créé par défaut, l'utilisateur est `neondb_owner`, la base `neondb`, le mot
+de passe commence par `npg_`, et le point d'accès ressemble à `ep-<deux mots>-<identifiant>`.
+
+**Neon en propose deux formes, et elles ne servent pas au même usage** — elles ne diffèrent
+que par le suffixe `-pooler` sur le point d'accès :
+
+| Forme | Où | Pourquoi |
+|---|---|---|
+| `ep-…-pooler.eu-central-1.aws.neon.tech` | **Vercel**, variable du projet | Les fonctions sont éphémères et nombreuses ; sans le pool côté Neon, elles épuisent les connexions Postgres. |
+| `ep-….eu-central-1.aws.neon.tech` | **Les migrations**, depuis un poste | Connexion directe. Le pool de Neon travaille en mode transaction : c'est le mauvais canal pour du DDL, et une migration doit passer entièrement ou pas du tout. |
+
+Deux détails qui évitent de chercher : `eu-central-1` doit bien être là, c'est Francfort
+(D-002) ; et `channel_binding=require` est ignoré par le client `pg`, sa présence n'est
+pas un problème.
 
 ### Où vit la chaîne de connexion
 
@@ -115,16 +134,11 @@ Pièges rencontrés : le client `psql` seul ne suffit pas, il faut un serveur ; 
 
 ## État de la mise en ligne, au 19 août 2026
 
-- **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, donc par le
-  **jalon 1** — l'application locale, sans backend.
+- **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, promue au
+  **jalon 2** le 19 août 2026.
 - **Projet Neon créé**, région Francfort (D-002).
-- Le backend du jalon 2 (`backend/`, exposé par `api/index.ts`) vit sur `develop` : il
-  n'atteint la production qu'à la promotion de `develop` vers `main`.
-
-Vérifié le 19 août 2026 : `GET https://lueur-seven.vercel.app/api/session` rend
-`index.html`, pas du JSON. C'est cohérent avec une production restée au jalon 1, où le
-dossier `api/` n'existe pas — la requête ne trouve aucune fonction et tombe dans la
-réécriture vers l'application.
+- Le backend (`backend/`, exposé par `api/index.ts`) est déployé mais **ne sert pas
+  encore** : voir les deux points ci-dessous.
 
 ### Ce que le premier déploiement du backend a appris
 
@@ -145,9 +159,9 @@ Mesuré en production le 19 août 2026, juste après la promotion du jalon 2.
 1. **Poser `DATABASE_URL` sur le projet Vercel** (chaîne `-pooler` de Neon), pour
    l'environnement Production.
 2. **Appliquer les migrations sur la base Neon** : `DATABASE_URL="…" npm run migrate`
-   depuis un poste. Un backend déployé sur une base sans schéma échoue à la première
-   création de compte. La commande dit ce qu'elle applique et sort en code 1 si elle
-   échoue.
+   depuis un poste, avec la chaîne **sans** `-pooler`. Un backend déployé sur une base sans
+   schéma échoue à la première création de compte. La commande dit ce qu'elle applique et
+   sort en code 1 si elle échoue.
 3. **Redéployer**, puis vérifier dans cet ordre — chaque étape suppose la précédente :
 
 ```sh
