@@ -19,13 +19,14 @@ commite directement, et `main` = production. Voir « Manière de développer ».
 
 ## Hiérarchie des documents
 
-Trois documents dans `docs/`, et un quatrième **absent du dépôt** :
+Quatre documents dans `docs/`, et un quatrième **absent du dépôt** :
 
 | Document | Rôle |
 |---|---|
 | `DECISIONS.md` | Journal des décisions structurantes. **Prime sur tout le reste.** |
 | `REVUE_CAHIER_DES_CHARGES.md` | Revue critique du cahier des charges, avec les vérifications documentaires du 15 août 2026 |
 | `PLAN_DE_DEVELOPPEMENT.md` | Découpage en jalons 0 à 6 et socle technique |
+| `DEPLOIEMENT.md` | Mise en ligne Vercel et création du projet Neon |
 
 Le **cahier des charges v1.0** n'est pas versionné ici. Les renvois de la forme « §7.5 »
 dans les documents pointent vers lui : ils ne sont donc pas vérifiables depuis le dépôt.

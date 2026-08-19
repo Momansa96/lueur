@@ -1,0 +1,73 @@
+# Déploiement — Lueur
+
+Monorepo sur Vercel, base Postgres chez Neon (décision D-002). Le jalon 1 se déploie seul :
+c'est une PWA statique, sans backend ni base.
+
+---
+
+## Vercel
+
+**Prérequis** : le dépôt `Momansa96/lueur` sur GitHub, un compte Vercel.
+
+1. Sur vercel.com, importer le dépôt (« Add New… » → « Project » → sélectionner `lueur`).
+2. Vercel détecte Vite. Vérifier que les trois champs sont bien :
+   - Build command : `npm run build`
+   - Output directory : `dist`
+   - Install command : `npm ci`
+3. **Production branch : `main`.** `develop` produit alors des déploiements de
+   prévisualisation à chaque push, et la production ne bouge qu'à la promotion — ce qui
+   correspond exactement au flux du dépôt.
+4. Déployer.
+
+En ligne de commande, l'équivalent est `npx vercel` (prévisualisation) puis
+`npx vercel --prod`.
+
+### Ce que `vercel.json` règle, et pourquoi il ne faut pas le supprimer
+
+**La réécriture vers `index.html`.** Le routeur est écrit à la main et utilise de vraies
+URL (`/journal`, `/humeur`, `/historique`, `/reglages`) via `pushState`. Sans réécriture,
+rafraîchir la page sur `/journal` — ou rouvrir la PWA installée, qui redémarre sur la
+dernière URL — renvoie un 404 : ces chemins n'existent pas sur le disque. Les fichiers
+statiques réels sont servis avant les réécritures, `sw.js` et le manifeste ne sont donc
+pas capturés.
+
+**`Cache-Control: must-revalidate` sur `/sw.js`.** Un service worker mis en cache
+longuement fige les utilisateurs sur une ancienne coquille, sans moyen de correction à
+distance. Le fichier doit être revalidé à chaque chargement.
+
+### Après le premier déploiement
+
+Le service worker ne s'enregistre qu'en build de production : c'est donc le premier
+endroit où l'installation PWA et le mode hors ligne se testent pour de vrai. Vérifier sur
+un téléphone Android, et sur iOS l'ajout à l'écran d'accueil — sans lui, WebKit efface tout
+le stockage après sept jours sans visite.
+
+---
+
+## Neon
+
+**À créer maintenant, utilisé au jalon 2.**
+
+1. Sur neon.tech, créer un projet nommé `lueur`.
+2. **Région : AWS Europe (Frankfurt), `eu-central-1`.** C'est la plus proche du Bénin que
+   Neon propose. Les fonctions Vercel doivent être réglées sur la même région (`fra1`) :
+   une base à Francfort servie depuis Washington paierait un aller-retour sur chaque
+   requête.
+3. Récupérer la chaîne de connexion. Neon en propose deux : prendre **celle qui contient
+   `-pooler`**. Les fonctions Vercel sont éphémères et nombreuses ; sans pool, elles
+   épuisent les connexions Postgres.
+
+### Où vit la chaîne de connexion
+
+- **Jamais dans git.** `.env` et `.env.*` sont déjà ignorés.
+- En local : `DATABASE_URL` dans un `.env` à la racine.
+- Sur Vercel : variable d'environnement `DATABASE_URL` du projet.
+
+L'intégration Neon pour Vercel synchronise cette variable automatiquement, y compris pour
+les déploiements de prévisualisation. Facultatif, mais ça évite de la recopier à la main.
+
+### Ce qui reste à faire au jalon 2
+
+Le backend Express n'existe pas encore. Il vivra dans `backend/`, exposé en fonctions
+serverless sous `api/`, et c'est à ce moment que la base servira. Le jalon 2 se développe
+d'abord contre un Postgres local ; l'URL Neon n'est nécessaire qu'au premier déploiement.
