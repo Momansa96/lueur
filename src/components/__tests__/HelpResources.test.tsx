@@ -28,10 +28,18 @@ describe('ressources d aide', () => {
     )
   })
 
-  it('dit qu une ligne permanente repond, y compris a 3 h du matin un dimanche', () => {
+  it('distingue ce qui repond de ce qui ne repond pas', () => {
+    // Dimanche 3 h : l'hopital repond, la ligne courte non. C'est l'heure ou le
+    // garde-fou sert le plus, et celle ou une liste de numeros sans etat
+    // enverrait vers une sonnerie.
     render(<HelpResources now={laNuitDuDimanche} />)
     expect(screen.getAllByText('Quelqu\u2019un répond maintenant.')).toHaveLength(1)
-    expect(screen.queryByText('Fermé à cette heure-ci.')).toBeNull()
+    expect(screen.getAllByText('Fermé à cette heure-ci.')).toHaveLength(1)
+  })
+
+  it('repond des deux cotes en semaine, aux heures ouvrees', () => {
+    render(<HelpResources now={enSemaineLeSoir} />)
+    expect(screen.getAllByText('Quelqu\u2019un répond maintenant.')).toHaveLength(2)
   })
 
   it('affiche les horaires, meme quand la ressource est ouverte', () => {
@@ -42,11 +50,15 @@ describe('ressources d aide', () => {
     expect(screen.getByText('Jour et nuit, tous les jours.')).toBeTruthy()
   })
 
-  it('n affiche aucune ressource qui n a pas ete composee', () => {
-    // Garde-fou volontairement grossier : si la ligne 7344 revient dans la liste
-    // sans que ce test soit mis a jour, c'est qu'on l'a ajoutee sans passer par
-    // la note de verification.
+  it('avertit sur ce qui n est pas verifie plutot que de se taire', () => {
+    // La gratuite depuis Celtiis est inconnue : l'ecran annonce ce qui est
+    // verifie et previent pour le reste.
     render(<HelpResources now={enSemaineLeSoir} />)
-    expect(screen.queryByText('7344')).toBeNull()
+    expect(
+      screen.getByText(
+        'Appel gratuit depuis MTN et Moov. Depuis un autre réseau, il peut être payant.'
+      )
+    ).toBeTruthy()
+    expect(screen.getByRole('link', { name: '7344' }).getAttribute('href')).toBe('tel:7344')
   })
 })

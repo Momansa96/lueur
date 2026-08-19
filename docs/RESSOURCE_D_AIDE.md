@@ -31,23 +31,26 @@ sonne dans le vide à 3 h du matin confirme l'abandon au lieu de le rompre (revu
       application peut leur envoyer des appels. Prévu avant le lancement du vendredi
       21 août 2026.
 
----
-
-## Connu, mais volontairement absent
-
 ### Ligne 7344 — ABMS
 
+- **Numéro** : `7344`, numéro court.
 - **Horaires annoncés** : du lundi au vendredi 9 h – 21 h, le samedi 9 h – 17 h.
-- **Gratuité annoncée** : depuis MTN et Moov. **Celtiis : inconnu.**
-- **Composé** : non. **C'est la seule raison de son absence.**
+- **Composé** : le 19 août 2026 par Ednord. **Ça décroche.**
+- **Affiché depuis** : le 19 août 2026.
 
-Elle entre dans `src/data/help-resources.ts` le jour où elle est composée, pas avant. La
-question de Celtiis se tranche au même moment : quelqu'un sans crédit qui compose un numéro
-qu'il croit gratuit et qui échoue vit un second abandon, et l'écran doit alors le dire.
+**Ce qui reste à faire sur cette ressource :**
+
+- [ ] **La gratuité depuis Celtiis.** Annoncée depuis MTN et Moov, inconnue ailleurs. En
+      attendant, l'écran annonce ce qui est vérifié et prévient pour le reste : « Depuis un
+      autre réseau, il peut être payant. » Quelqu'un sans crédit qui compose un numéro qu'il
+      croit gratuit et qui échoue vit un second abandon.
+- [ ] **Le courriel à la structure**, comme pour le CNHU : autorisation d'afficher, et
+      équipes prévenues.
 
 À noter pour la conception : **cette ligne est fermée le dimanche et après 21 h**,
 c'est-à-dire aux heures où le garde-fou de crise sert le plus. C'est ce qui justifie
-l'affichage de l'état de chaque ressource plutôt qu'une liste de numéros.
+l'affichage de l'état de chaque ressource plutôt qu'une liste de numéros — et c'est pourquoi
+la ressource permanente est listée en premier.
 
 ---
 

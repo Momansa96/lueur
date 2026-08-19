@@ -32,15 +32,15 @@ export type HelpResource = {
   readonly note?: string
 }
 
+const LUNDI_VENDREDI = [1, 2, 3, 4, 5] as const
+const SAMEDI = [6] as const
+
 /**
- * Ce qui n'est PAS dans cette liste, et pourquoi.
+ * L'ordre compte : la ressource permanente d'abord.
  *
- * La ligne courte **7344 de l'ABMS** (annoncee du lundi au vendredi 9 h - 21 h et
- * le samedi 9 h - 17 h, gratuite depuis MTN et Moov) n'y figure pas : elle n'a pas
- * encore ete composee. Tant qu'on ne l'a pas entendue decrocher, l'afficher
- * reviendrait a envoyer quelqu'un vers une sonnerie sans reponse au moment ou il
- * en a le plus besoin. Elle entre le jour de l'appel, pas avant - la question de
- * la gratuite depuis Celtiis se pose au meme moment.
+ * La nuit et le dimanche, c'est la seule qui repond - et c'est la que l'ecran est
+ * consulte. Faire lire deux blocs avant d'arriver au numero qui decroche est un
+ * cout qu'on ne mesure pas depuis un bureau.
  */
 export const HELP_RESOURCES: readonly HelpResource[] = [
   {
@@ -54,5 +54,20 @@ export const HELP_RESOURCES: readonly HelpResource[] = [
     // Ouvert en permanence : ni jour ni heure a verifier.
     schedule: null,
     hours: 'Jour et nuit, tous les jours.',
+  },
+  {
+    id: 'abms-7344',
+    name: 'Ligne 7344 — ABMS',
+    what: 'Un numéro court, pour parler à quelqu’un.',
+    numbers: [{ label: '7344', dial: '7344' }],
+    schedule: [
+      { days: LUNDI_VENDREDI, fromMinutes: 9 * 60, toMinutes: 21 * 60 },
+      { days: SAMEDI, fromMinutes: 9 * 60, toMinutes: 17 * 60 },
+    ],
+    hours: 'Du lundi au vendredi, 9 h – 21 h. Le samedi, 9 h – 17 h.',
+    // La gratuite depuis Celtiis n'est pas connue. On annonce donc ce qui est
+    // verifie et on avertit pour le reste : quelqu'un sans credit qui compose un
+    // numero qu'il croit gratuit et qui echoue vit un second abandon.
+    note: 'Appel gratuit depuis MTN et Moov. Depuis un autre réseau, il peut être payant.',
   },
 ]
