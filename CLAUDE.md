@@ -4,15 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du dépôt
 
-**Jalon 1 posé** (18 août 2026) : l'application locale est complète et livrable seule, sans
-compte ni serveur. Six écrans (`Onboarding`, `Home`, `Mood`, `Journal`, `JournalHistory`,
-`Settings`) routés par `src/App.tsx`, schéma IndexedDB en v2 (check-in d'humeur, journal
-privé, réglages), export complet et suppression totale des données.
+**Jalon 2 sur `develop`** (19 août 2026) : backend Express dans `backend/`, exposé en
+fonction Vercel par `api/index.ts`, migrations Postgres (v2), comptes anonymes, code de
+récupération à six mots, type de profil (D-004). Écrans `Account` et `Recovery`. Le chemin
+complet est éprouvé contre un vrai Postgres — voir `docs/DEPLOIEMENT.md` pour la base
+locale.
+
+**Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, donc encore au
+**jalon 1** — l'application locale complète et livrable seule, sans compte ni serveur. Six
+écrans routés par `src/App.tsx`, schéma IndexedDB en v2, export et suppression totale.
 
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-Prochain jalon : J2, compte anonyme et backend.
+Prochain jalon : J3, sécurité du contenu — et il est tenu par le numéro d'aide, voir « Les
+deux seules choses qui arrêtent le développement ».
 
 Projet personnel, dépôt GitHub privé `Momansa96/lueur`. Deux branches : `develop`, où l'on
 commite directement, et `main` = production. Voir « Manière de développer ».
@@ -49,11 +55,12 @@ shared/      code partagé front/back : filtrage de contenu, types  [jalon 3]
 backend/     Node.js + Express + TypeScript, modules par domaine    [jalon 2]
 ```
 
-**Deux cibles TypeScript à ce stade**, pas les trois annoncées au plan : `tsconfig.app.json`
-(`src/`) et `tsconfig.node.json` (config Vite et `scripts/`), assemblées par
-`tsconfig.json` en mode solution. `shared/` et `backend/` reçoivent leur cible avec leur
-premier module réellement utilisé — une cible pointant sur un dossier vide ne compile pas,
-et un module importé nulle part n'existe pas.
+**Trois cibles TypeScript à ce stade** : `tsconfig.app.json` (`src/`),
+`tsconfig.node.json` (config Vite et `scripts/`) et `tsconfig.backend.json` (`backend/`,
+`api/`), assemblées par `tsconfig.json` en mode solution. `shared/` reçoit la sienne au
+jalon 3, avec son premier module réellement utilisé — une cible pointant sur un dossier
+vide ne compile pas, et un module importé nulle part n'existe pas. C'est pourquoi les deux
+valeurs de profil sont recopiées de part et d'autre plutôt que partagées (D-004).
 
 **TypeScript est épinglé en 6.0.3**, pas en 7.x : aucune version publiée de
 `typescript-eslint` n'accepte TypeScript 7 (peer `<6.1.0`), le job `lint` serait donc
@@ -124,10 +131,16 @@ npm run lint           # ESLint puis Prettier --check
 npm run lint:fix       # corrige les deux
 npm run types          # tsc -b --force sur toutes les cibles
 
+npm run migrate        # applique les migrations Postgres sur DATABASE_URL
+
 npm test               # suite complète, une fois
 npm run test:watch     # mode veille
 npx vitest run src/storage/__tests__/migrations.test.ts   # un seul fichier
 npx vitest run -t "laisse lisibles"                        # un seul test, par son nom
+
+# Les tests d'integration Postgres sont ignores sans cette variable. Ils vident le
+# schema public : jamais sur une base qui contient quelque chose. Voir docs/DEPLOIEMENT.md.
+TEST_DATABASE_URL="postgresql://postgres:lueur@localhost:55432/lueur" npm test
 
 node scripts/generate-icons.mjs   # régénère les icônes PWA après un changement de couleur
 ```

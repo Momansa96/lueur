@@ -13,6 +13,13 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/tests/setup.ts'],
-    include: ['src/**/__tests__/**/*.test.ts', 'src/**/__tests__/**/*.test.tsx'],
+    include: [
+      'src/**/__tests__/**/*.test.ts',
+      'src/**/__tests__/**/*.test.tsx',
+      // Cote backend, la convention est `<sujet>.spec.ts`. Ces fichiers portent
+      // leur environnement en tete (`@vitest-environment node`) : jsdom n'expose
+      // pas les modules node dont depend le hachage.
+      'backend/**/__tests__/**/*.spec.ts',
+    ],
   },
 })

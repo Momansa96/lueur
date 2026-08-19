@@ -1,0 +1,68 @@
+/*
+ * Le code de recuperation s'affiche une seule fois : il doit se lire sans effort
+ * et se recopier sans erreur. Chasse fixe pour ne pas confondre les caracteres du
+ * prefixe, et retour a la ligne autorise - six mots ne tiennent pas sur une ligne
+ * de telephone.
+ */
+.account__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  word-break: break-word;
+  user-select: all;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-sunken, rgba(255, 255, 255, 0.06));
+}
+
+/*
+ * Le choix de profil se fait d'un doigt, de nuit : chaque option est une cible
+ * pleine, pas une case a cocher de 20px accompagnee d'un libelle cliquable.
+ * L'option active se distingue par la bordure et le fond, jamais par la seule
+ * couleur du texte - un ecran de telephone en plein soleil l'effacerait.
+ */
+.profile {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile__choice {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--lueur-border);
+  border-radius: var(--lueur-radius);
+  background: transparent;
+  color: var(--lueur-text);
+}
+
+.profile__choice--active {
+  border-color: var(--lueur-accent);
+  /* Teinte de l'accent, pose en couche translucide : elle tient sur le fond clair
+     comme sur le fond sombre sans avoir a redefinir un jeton par theme. */
+  background: color-mix(in srgb, var(--lueur-accent) 12%, transparent);
+}
+
+.profile__choice[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.profile__title {
+  display: block;
+  font-weight: 500;
+}
+
+.profile__detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--lueur-text-soft);
+  font-size: 0.92rem;
+}

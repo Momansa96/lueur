@@ -299,6 +299,9 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
   Fondement : §2.2 de la revue — brider les Oreilles réduit l'offre là où elle manque déjà.
 - **File « sans réponse depuis 6 h »** remontée en tête pour les Oreilles. C'est le
   mécanisme anti-cercle-vide, pas un confort.
+- **Relecture des premières réponses de chaque nouvelle Oreille** avant qu'elles soient
+  visibles. Ce n'est pas une option : la promesse est déjà affichée à l'écran de profil
+  livré au jalon 2 (D-004), ouvrir le cercle sans elle ferait mentir cet écran.
 - Notification in-app « ta note a reçu une réponse », visible au prochain lancement.
 - Signalement accessible sur chaque entrée et chaque réponse.
 - Quotas de partage calculés **dans le fuseau de l'utilisateur**.

@@ -6,6 +6,8 @@ import { JournalScreen } from './screens/JournalScreen'
 import { JournalHistoryScreen } from './screens/JournalHistoryScreen'
 import { MoodScreen } from './screens/MoodScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { AccountScreen } from './screens/AccountScreen'
+import { RecoveryScreen } from './screens/RecoveryScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { readSettings, writeSettings } from './storage/settings'
 import { requestPersistentStorage } from './storage/persistence'
@@ -93,7 +95,11 @@ function renderRoute(route: Route, navigate: (route: Route) => void) {
       return <JournalHistoryScreen navigate={navigate} />
     case 'humeur':
       return <MoodScreen />
+    case 'compte':
+      return <AccountScreen navigate={navigate} />
+    case 'recuperation':
+      return <RecoveryScreen navigate={navigate} />
     case 'reglages':
-      return <SettingsScreen />
+      return <SettingsScreen navigate={navigate} />
   }
 }
