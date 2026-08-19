@@ -23,6 +23,12 @@ autorité. Il n'a **aucun appelant en production** pour l'instant, et c'est norm
 appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le partage au cercle
 (J4). Le journal privé n'est jamais inspecté (D-001).
 
+Le schéma Postgres du contenu partagé est posé en **migration v3** : `journal_entries`
+(entrées partagées uniquement, `status` en `en_revue`/`publie`/`bloque`) et `crisis_flags`,
+qui vise une entrée **ou** une réponse et dont la trace survit volontairement à la purge à
+90 jours. La base de production est encore en **v2** : rien ne lit ces tables, mais
+`npm run migrate` reste à jouer sur Neon avant le premier code qui s'en sert.
+
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».
 

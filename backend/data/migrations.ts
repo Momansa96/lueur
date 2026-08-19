@@ -79,6 +79,68 @@ export const MIGRATIONS: readonly Migration[] = [
           check (profile_type in ('partage', 'oreille'));
     `,
   },
+  {
+    version: 3,
+    label: 'contenu partage et signaux de crise',
+    sql: `
+      -- Ce que cette table ne contient PAS est aussi important que ce qu'elle
+      -- contient : ni check-in d'humeur, ni entree privee (D-001). Seul ce qui a
+      -- ete explicitement partage au cercle arrive ici. Le journal reste sur
+      -- l'appareil, et le modele du §6 du cahier des charges est caduc sur ce
+      -- point.
+      create table journal_entries (
+        id uuid primary key default gen_random_uuid(),
+        author_id uuid not null references accounts(id) on delete cascade,
+        body text not null,
+        -- 'en_revue' par defaut : rien n'est visible avant d'avoir ete decide.
+        -- Un defaut 'publie' rendrait toute panne du chemin de decision visible
+        -- par les utilisateurs, dans le mauvais sens.
+        status text not null default 'en_revue'
+          check (status in ('en_revue', 'publie', 'bloque')),
+        shared_at timestamptz not null default now()
+      );
+
+      -- Pas de colonne flagged_risk. La revue (§3) l'avait relevee : deux sources
+      -- de verite sur le meme fait divergent le jour ou l'une des deux ecritures
+      -- echoue. crisis_flags est la seule.
+
+      -- Le flux du cercle se lit par statut et par date, en pages courtes : pas de
+      -- defilement infini, donc pas de balayage de table.
+      create index journal_entries_feed_idx on journal_entries (status, shared_at desc);
+      create index journal_entries_author_idx on journal_entries (author_id);
+      -- La purge a 90 jours ne touche que ce contenu, jamais un compte.
+      create index journal_entries_purge_idx on journal_entries (shared_at);
+
+      create table crisis_flags (
+        id bigserial primary key,
+        -- Vise une entree ou une reponse : c'est la correction de l'incoherence
+        -- §3 de la revue, ou seule une entree pouvait etre signalee alors qu'une
+        -- reponse d'Oreille peut tout autant porter un signal.
+        target_kind text not null check (target_kind in ('entree', 'reponse')),
+        target_id uuid not null,
+        -- Volontairement sans cle etrangere. La trace doit survivre a ce qu'elle
+        -- vise : la purge a 90 jours efface le contenu partage, et une cascade
+        -- effacerait avec lui l'historique des signaux - c'est-a-dire la seule
+        -- mesure dont dispose la moderation pour savoir si elle sature. Le prix
+        -- est qu'un identifiant peut ne plus rien designer ; c'est assume.
+        -- Identifiants des motifs declenches (shared/content-filter). Stables et
+        -- greppables : c'est ce qui permet de voir qu'un motif crie trop, plutot
+        -- que de l'apprendre par les utilisateurs.
+        -- cardinality et non array_length : sur un tableau vide, array_length
+        -- rend NULL, et une contrainte CHECK passe sur NULL. La contrainte
+        -- n'aurait rien contraint, et le test l'a dit.
+        signals text[] not null check (cardinality(signals) >= 1),
+        detected_at timestamptz not null default now(),
+        reviewed_at timestamptz
+      );
+
+      -- File de moderation : uniquement ce qui n'a pas ete relu. Index partiel,
+      -- parce que la file est censee etre courte alors que la table grossit.
+      create index crisis_flags_pending_idx
+        on crisis_flags (detected_at) where reviewed_at is null;
+      create index crisis_flags_target_idx on crisis_flags (target_kind, target_id);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(
