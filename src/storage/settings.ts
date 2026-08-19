@@ -1,8 +1,13 @@
 /**
  * Reglages locaux. Aucun ne quitte l'appareil.
  *
- * Le rappel est purement local au jalon 1 : il se declenche a l'ouverture de
- * l'application, pas par notification systeme. Ce choix n'est pas un pis-aller
+ * **Le rappel n'est pas implemente.** Ces trois champs sont ecrits et relus, mais
+ * aucun ecran ne s'en sert : le mecanisme arrive au jalon 5. Le reglage est reste
+ * en place depuis le jalon 1 parce qu'il est persiste, et l'ecran des reglages dit
+ * desormais la verite plutot que d'annoncer un rappel qui ne vient pas.
+ *
+ * Quand il existera, il sera purement local : declenche a l'ouverture de
+ * l'application, pas par notification systeme. Ce n'est pas un pis-aller
  * technique, c'est le mecanisme retenu pour le MVP - il fonctionne partout, y
  * compris sur iOS non installe, la ou le Web Push est inaccessible.
  */

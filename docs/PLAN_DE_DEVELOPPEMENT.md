@@ -340,7 +340,11 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 
 - **Rappel in-app au lancement** : fonctionne partout, y compris sur iOS non installé.
   C'est le mécanisme retenu pour le MVP (§5.2 de la revue).
-- Paramètres de notification déjà livrés au J1, complétés ici.
+- Paramètres de notification déjà livrés au J1, complétés ici. **Attention** : ils sont
+  enregistrés mais lus par personne depuis le J1, et l'écran des réglages annonçait un
+  rappel qui n'existait pas. Le texte a été corrigé le 19 août 2026 pour dire l'état réel ;
+  **il se remet en même temps que le rappel, dans le même commit** — sinon l'application
+  recommencera à promettre ce qu'elle ne fait pas, dans l'autre sens.
 - Web Push (VAPID) **optionnel**, seulement si le reste est stable : abonnement lié au
   compte, planificateur côté serveur tenant compte du fuseau de chaque utilisateur — le
   `notif_hour` seul est un bug garanti (§3 de la revue).
