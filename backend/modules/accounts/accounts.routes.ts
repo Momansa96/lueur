@@ -16,8 +16,8 @@ import {
   readProfile,
   recoverAccount,
   updateProfile,
-} from './accounts.service'
-import { parseProfileType } from './profile'
+} from './accounts.service.js'
+import { parseProfileType } from './profile.js'
 
 export const SESSION_COOKIE = 'lueur_session'
 

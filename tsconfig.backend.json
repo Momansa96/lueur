@@ -1,3 +1,13 @@
+// Cible du backend et de son point d'entree Vercel.
+//
+// Attention : cette cible n'est PAS celle qui compile la fonction en ligne. Le
+// constructeur Vercel lit le tsconfig.json de la racine, qui n'est qu'une solution
+// sans compilerOptions, et retombe donc sur une resolution node16/nodenext. C'est
+// pourquoi tous les imports relatifs de `backend/` et `api/` portent une extension
+// `.js` explicite : sans elle, la compilation de la fonction echoue (TS2835) et le
+// deploiement rend un FUNCTION_INVOCATION_FAILED, alors que `npm run types` passe
+// en local. Les extensions sont acceptees par les deux resolutions ; les retirer
+// ne casserait que la production.
 {
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.backend.tsbuildinfo",

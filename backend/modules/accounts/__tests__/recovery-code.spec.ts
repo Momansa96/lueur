@@ -19,7 +19,7 @@ import {
   normalizeCode,
   parseRecoveryCode,
   verifySecret,
-} from '../recovery-code'
+} from '../recovery-code.js'
 
 const WORDS = Array.from({ length: WORDLIST_SIZE }, (_, index) => `mot${index}`)
 

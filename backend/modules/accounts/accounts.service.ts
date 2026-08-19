@@ -8,8 +8,13 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 import type { Pool } from 'pg'
-import { generateRecoveryCode, hashSecret, parseRecoveryCode, verifySecret } from './recovery-code'
-import { parseProfileType, type ProfileType } from './profile'
+import {
+  generateRecoveryCode,
+  hashSecret,
+  parseRecoveryCode,
+  verifySecret,
+} from './recovery-code.js'
+import { parseProfileType, type ProfileType } from './profile.js'
 
 /** Au-dela, on refuse - avec le meme message et le meme cout que tout echec. */
 const MAX_ATTEMPTS = 10

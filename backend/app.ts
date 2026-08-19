@@ -7,7 +7,7 @@
 
 import express, { type Express } from 'express'
 import type { Pool } from 'pg'
-import { accountsRouter } from './modules/accounts/accounts.routes'
+import { accountsRouter } from './modules/accounts/accounts.routes.js'
 
 export type AppOptions = {
   readonly pool: Pool
