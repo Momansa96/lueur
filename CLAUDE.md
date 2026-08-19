@@ -61,7 +61,7 @@ impossible. À relever quand l'écosystème suivra.
 | Sujet | Choix |
 |---|---|
 | Stockage local | IndexedDB, encapsulé dans `src/storage/` — jamais d'accès direct depuis un écran |
-| Base serveur | Postgres. Emplacement non tranché — l'arbitrage penche vers le VPS existant plutôt que Neon : aucune région Neon en Afrique, démarrage à froid de 300 à 800 ms, mise en veille après 5 minutes non désactivable sur le tier gratuit, donc presque chaque session paie le réveil |
+| Base serveur | Postgres chez **Neon, région Francfort**, backend co-localisé dans la même région (D-002). La combinaison backend sur VPS + base Neon est écartée |
 | Session | Jeton opaque en cookie `httpOnly` + `SameSite=Strict`, révocable |
 | Tests | Vitest côté app (`__tests__/<sujet>.test.ts`), Jest ou Vitest côté backend (`<sujet>.spec.ts`) |
 
@@ -183,9 +183,12 @@ demande de rouvrir la décision, pas d'écrire du code.
 - **Le quota de réponses se pose par entrée reçue (2 ou 3), pas par Oreille émettrice.**
   Brider les Oreilles réduit l'offre là où elle manque déjà. Le cercle vide est le risque
   produit numéro un.
-- **Code de récupération : au moins 60 bits d'entropie**, 5 à 6 mots d'une liste de 2048,
-  au format `lueur-<préfixe public indexé>-<mots secrets hachés>`. Le message d'échec de
-  récupération est identique quelle que soit la cause, corps **et** temps de réponse.
+- **Code de récupération : six mots** de la liste BIP39 française, soit 66 bits — cinq
+  mots n'en donnent que 55 et rateraient le plancher de 60 (D-003). Format
+  `lueur-<préfixe public indexé>-<mots secrets hachés>`. La liste est recopiée figée dans
+  le dépôt, jamais tirée d'une dépendance : elle fait partie du format persisté. La saisie
+  est normalisée (minuscules, accents retirés), et le message d'échec de récupération est
+  identique quelle que soit la cause, corps **et** temps de réponse.
 - **Tableau de bord d'humeur : points bruts**, sans courbe de tendance ni moyenne, et pas
   de vue 30 jours par défaut. Une courbe est une interprétation.
 - **Pas de scroll infini** dans le cercle : pagination explicite, volumes courts.

@@ -65,7 +65,7 @@ deux copies divergeraient, et c'est la copie serveur qui compte.
 | Front | React + Vite + TypeScript, PWA | Conforme au cahier des charges |
 | Stockage local | IndexedDB, encapsulé dans `src/storage/` | Jamais d'accès direct depuis un écran |
 | Backend | Node.js + Express + TypeScript | Découpage par domaine sous `modules/`, comme la convention le prévoit |
-| Base | Postgres | Emplacement à trancher — penche vers le VPS existant plutôt que Neon (§4.4 et §7.4 de la revue) |
+| Base | Postgres | Neon, région Francfort, backend co-localisé — voir D-002, qui renverse les §4.4 et §7.4 de la revue |
 | Session | Jeton opaque en cookie `httpOnly` + `SameSite=Strict` | Corrige le défaut §2.4 de la revue |
 | Tests | Vitest côté app (`__tests__/<sujet>.test.ts`), Jest ou Vitest côté backend (`<sujet>.spec.ts`) | |
 
@@ -191,10 +191,10 @@ fonctionne plus.
 - Backend Express, structure par domaines, configuration, connexion Postgres, migrations.
 - Schéma initial : `users`, et la table des tentatives de récupération. **Ni
   `mood_entries` ni les entrées privées** — ils restent sur l'appareil (D-001).
-- **Génération du code de récupération** : au moins 60 bits d'entropie, 5 à 6 mots tirés
-  d'une liste de 2048. Format `lueur-<prefixe public>-<mots secrets>` : le préfixe est
-  stocké en clair et indexé pour permettre la recherche, le reste est haché. Fondement :
-  §2.3 de la revue.
+- **Génération du code de récupération** : six mots tirés de la liste BIP39 française
+  figée dans le dépôt, soit 66 bits (D-003 — cinq mots n'en donneraient que 55). Format
+  `lueur-<prefixe public>-<mots secrets>` : le préfixe est stocké en clair et indexé pour
+  permettre la recherche, le reste est haché. Fondement : §2.3 de la revue.
 - Affichage unique du code, avec l'avertissement sur la perte définitive **et** sur le
   fait qu'il ne récupère pas le journal (D-001).
 - **Session** : jeton opaque en cookie `httpOnly` + `SameSite=Strict`, révocable.
