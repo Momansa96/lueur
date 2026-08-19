@@ -1,10 +1,12 @@
 /**
  * Reglages locaux. Aucun ne quitte l'appareil.
  *
- * Le rappel est purement local au jalon 1 : il se declenche a l'ouverture de
- * l'application, pas par notification systeme. Ce choix n'est pas un pis-aller
- * technique, c'est le mecanisme retenu pour le MVP - il fonctionne partout, y
- * compris sur iOS non installe, la ou le Web Push est inaccessible.
+ * Le rappel est purement local : declenche a l'ouverture de l'application
+ * (`src/utils/reminder.ts`, affiche par l'accueil), jamais par notification
+ * systeme. Ce n'est pas un pis-aller technique, c'est le mecanisme retenu pour le
+ * MVP - il fonctionne partout, y compris sur iOS non installe, la ou le Web Push
+ * est inaccessible. Sa limite est structurelle : quelqu'un qui n'ouvre pas Lueur
+ * ne verra rien.
  */
 
 import { readPreference, writePreference } from './preferences'

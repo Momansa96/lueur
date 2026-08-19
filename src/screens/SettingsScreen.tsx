@@ -84,8 +84,9 @@ export function SettingsScreen({ navigate }: SettingsScreenProps) {
 
       <Card title="Rappel">
         <p className="screen__hint">
-          Le rappel s&apos;affiche à l&apos;ouverture de Lueur. Aucune notification n&apos;est
-          envoyée.
+          Le rappel apparaît sur l&apos;accueil, à l&apos;ouverture de Lueur. Aucune notification ne
+          sortira de l&apos;application, et rien ne s&apos;affiche si tu es déjà passé
+          aujourd&apos;hui.
         </p>
 
         <label className="screen__switch">
