@@ -188,6 +188,108 @@ export const MIGRATIONS: readonly Migration[] = [
       create index push_subscriptions_account_idx on push_subscriptions (account_id);
     `,
   },
+  {
+    version: 5,
+    label: 'tags d affinite, quota de partage et reponses de soutien',
+    sql: `
+      -- Les identifiants de tags sont un format persiste (D-006). La liste est
+      -- recopiee ici plutot qu'importee de shared/affinity-tags.ts, pour la raison
+      -- qui valait deja pour les profils en v2 : une migration livree ne bouge
+      -- plus, alors que le code evolue. Ajouter un tag demandera donc une
+      -- migration, et c'est ce qui empeche d'ecrire en base une valeur qu'une
+      -- instance plus ancienne ne saurait pas afficher.
+      alter table journal_entries
+        add column tags text[] not null default '{}';
+
+      -- Ce que cette contrainte dit, et ce qu'elle ne dit pas : elle refuse un tag
+      -- invente et une selection trop large ; elle n'exige PAS au moins un tag. Le
+      -- minimum d'un tag est une regle produit tenue a la porte d'entree
+      -- (parseAffinityTags), pas ici - une colonne ajoutee est vide sur l'existant,
+      -- et une contrainte qui refuserait le tableau vide echouerait sur toute
+      -- entree partagee avant aujourd'hui.
+      alter table journal_entries
+        add constraint journal_entries_tags_check
+          check (
+            cardinality(tags) <= 3
+            and tags <@ array[
+              'isolement', 'fatigue', 'sommeil', 'anxiete', 'tristesse', 'colere',
+              'charge-mentale', 'confiance', 'perte-de-sens', 'honte', 'deuil',
+              'famille', 'argent', 'avenir', 'ecoute'
+            ]::text[]
+          );
+
+      -- Le flux se lit filtre par tag : c'est le chemin nominal du cercle, pas un
+      -- cas rare. Sans index GIN, chaque page balaye la table.
+      create index journal_entries_tags_idx on journal_entries using gin (tags);
+
+      -- Jour de partage, dans le fuseau de l'utilisateur et jamais en UTC. Il est
+      -- donc declare par le client ; le serveur en verifie la vraisemblance avant
+      -- d'ecrire. Le backfill prend la date de partage a defaut de mieux : c'est la
+      -- seule verite disponible pour une entree ecrite avant la colonne.
+      alter table journal_entries add column shared_day date;
+      update journal_entries set shared_day = shared_at::date where shared_day is null;
+      -- Sans valeur par defaut et non nul : un insert qui oublierait le jour local
+      -- doit echouer bruyamment plutot que retomber en silence sur la date du
+      -- serveur, qui est justement le calcul que le produit s'interdit.
+      alter table journal_entries alter column shared_day set not null;
+
+      -- Quota d'un partage par jour. Index unique partiel plutot que contrainte :
+      -- une entree bloquee ne consomme pas la journee. Quelqu'un que le garde-fou
+      -- vient de renvoyer vers la ressource d'aide ne doit pas se retrouver, en
+      -- plus, prive de partage jusqu'au lendemain.
+      create unique index journal_entries_quota_idx
+        on journal_entries (author_id, shared_day)
+        where status <> 'bloque';
+
+      create table responses (
+        id uuid primary key default gen_random_uuid(),
+        entry_id uuid not null references journal_entries(id) on delete cascade,
+        author_id uuid not null references accounts(id) on delete cascade,
+        body text not null,
+        -- Meme defaut que les entrees, et pour la meme raison : rien n'est visible
+        -- avant d'avoir ete decide. C'est aussi ce qui tient la promesse faite a
+        -- l'ecran de profil (D-004), ou les premieres reponses d'une nouvelle
+        -- Oreille sont annoncees comme relues avant d'etre visibles.
+        status text not null default 'en_revue'
+          check (status in ('en_revue', 'publie', 'bloque')),
+        -- Le quota se tient par une place numerotee, pas par un comptage relu au
+        -- moment d'ecrire : deux reponses simultanees liraient le meme compte et
+        -- passeraient toutes les deux. Ici, elles calculent la meme place et la
+        -- seconde echoue sur l'index unique.
+        slot smallint not null check (slot between 1 and 3),
+        created_at timestamptz not null default now()
+      );
+
+      -- Partiel : une reponse bloquee libere sa place. Sans cela, trois reponses
+      -- inacceptables suffiraient a fermer une entree a toute reponse utile.
+      create unique index responses_slot_idx
+        on responses (entry_id, slot) where status <> 'bloque';
+
+      -- Sert l'anti-jointure de la file « sans reponse depuis 6 h », qui est le
+      -- mecanisme anti-cercle-vide et se rejoue a chaque ouverture d'une Oreille.
+      create index responses_entry_idx on responses (entry_id);
+      create index responses_author_idx on responses (author_id, status);
+    `,
+  },
+  {
+    version: 6,
+    label: 'une reponse par personne et par entree',
+    sql: `
+      -- Le quota de trois places dit combien de reponses une entree recoit, pas
+      -- combien de personnes differentes elle entend. Sans cette contrainte, une
+      -- seule Oreille peut prendre les trois places, et l'entree n'a plus qu'une
+      -- voix - alors que la promesse du cercle est d'en avoir plusieurs.
+      --
+      -- Elle rend aussi le double-appui inoffensif, ce qu'une verification en code
+      -- ne fait pas : deux soumissions simultanees liraient toutes les deux
+      -- l'absence de reponse anterieure et passeraient.
+      --
+      -- Partielle comme les autres : une reponse bloquee libere la place, et ne
+      -- doit donc pas continuer a interdire a son auteur de repondre autrement.
+      create unique index responses_une_par_personne_idx
+        on responses (entry_id, author_id) where status <> 'bloque';
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

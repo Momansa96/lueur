@@ -62,7 +62,8 @@ suite('outil de moderation', () => {
   /** Une entree partagee, signalee en crise. */
   const entreeSignalee = async (authorId: string, body: string): Promise<string> => {
     const entry = await pool.query<{ id: string }>(
-      'insert into journal_entries (author_id, body) values ($1, $2) returning id',
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, $2, current_date) returning id`,
       [authorId, body]
     )
     const id = entry.rows[0]?.id as string
@@ -176,6 +177,119 @@ suite('outil de moderation', () => {
 
     const page = await (await fetch(`${base}/moderation`, { headers: { cookie } })).text()
     expect(page).not.toContain('contenu relu')
+  })
+
+  /** Une reponse posee directement, dans l'etat voulu. */
+  const reponse = async (
+    entree: string,
+    authorId: string,
+    body: string,
+    status = 'en_revue'
+  ): Promise<string> => {
+    const written = await pool.query<{ id: string }>(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, $3, 1, $4) returning id`,
+      [entree, authorId, body, status]
+    )
+    return written.rows[0]?.id as string
+  }
+
+  it('met les reponses a relire dans la meme file que le reste', async () => {
+    // Une file separee produirait un retard separe : la promesse de relecture
+    // faite a l'ecran de profil s'oublierait sans que le compteur bouge.
+    const { cookie, id } = await compte()
+    await promouvoir(id)
+    const auteur = await compte()
+    const entree = await entreeSignalee(auteur.id, 'entree qui recoit une premiere reponse')
+    await reponse(entree, id, 'texte de la reponse a relire')
+
+    const page = await (await fetch(`${base}/moderation`, { headers: { cookie } })).text()
+    expect(page).toContain('Réponse à relire')
+    expect(page).toContain('texte de la reponse a relire')
+  })
+
+  it('transmet reellement une reponse relue', async () => {
+    const { cookie, id } = await compte()
+    await promouvoir(id)
+    const auteur = await compte()
+    const entree = await entreeSignalee(auteur.id, 'entree dont la reponse est transmise')
+    const aRelire = await reponse(entree, id, 'je te lis')
+
+    const action = await fetch(`${base}/moderation/reponse/${aRelire}/publier`, {
+      method: 'POST',
+      headers: { cookie },
+      redirect: 'manual',
+    })
+    expect(action.status).toBe(303)
+
+    const stored = await pool.query<{ status: string }>(
+      'select status from responses where id = $1',
+      [aRelire]
+    )
+    expect(stored.rows[0]?.status).toBe('publie')
+
+    // Et elle sort de la file, puisque c'est la seule chose qui l'en sort.
+    const page = await (await fetch(`${base}/moderation`, { headers: { cookie } })).text()
+    expect(page).not.toContain('je te lis')
+  })
+
+  it('masque reellement une reponse', async () => {
+    const { cookie, id } = await compte()
+    await promouvoir(id)
+    const auteur = await compte()
+    const entree = await entreeSignalee(auteur.id, 'entree dont la reponse est masquee')
+    const aRelire = await reponse(entree, id, 'reponse inacceptable')
+
+    await fetch(`${base}/moderation/reponse/${aRelire}/masquer`, {
+      method: 'POST',
+      headers: { cookie },
+      redirect: 'manual',
+    })
+    const stored = await pool.query<{ status: string }>(
+      'select status from responses where id = $1',
+      [aRelire]
+    )
+    expect(stored.rows[0]?.status).toBe('bloque')
+  })
+
+  it('refuse a un compte ordinaire d agir sur une reponse', async () => {
+    const moderateur = await compte()
+    await promouvoir(moderateur.id)
+    const auteur = await compte()
+    const entree = await entreeSignalee(auteur.id, 'entree protegee')
+    const aRelire = await reponse(entree, moderateur.id, 'reponse intacte')
+
+    const intrus = await compte()
+    const action = await fetch(`${base}/moderation/reponse/${aRelire}/publier`, {
+      method: 'POST',
+      headers: { cookie: intrus.cookie },
+      redirect: 'manual',
+    })
+    expect(action.status).toBe(404)
+
+    const stored = await pool.query<{ status: string }>(
+      'select status from responses where id = $1',
+      [aRelire]
+    )
+    expect(stored.rows[0]?.status).toBe('en_revue')
+  })
+
+  it('affiche le texte d une reponse signalee en crise', async () => {
+    // Avant, la file ne resolvait que les entrees : un signal visant une reponse
+    // s'affichait sans texte, donc sans rien a traiter.
+    const { cookie, id } = await compte()
+    await promouvoir(id)
+    const auteur = await compte()
+    const entree = await entreeSignalee(auteur.id, 'entree ordinaire de support')
+    const enCrise = await reponse(entree, id, 'moi aussi je veux mourir', 'bloque')
+    await pool.query(
+      `insert into crisis_flags (target_kind, target_id, signals)
+       values ('reponse', $1, array['intention-explicite'])`,
+      [enCrise]
+    )
+
+    const page = await (await fetch(`${base}/moderation`, { headers: { cookie } })).text()
+    expect(page).toContain('moi aussi je veux mourir')
   })
 
   it('n enregistre qu un signalement par personne et par cible', async () => {

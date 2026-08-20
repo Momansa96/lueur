@@ -31,21 +31,43 @@ function hours(value: number): string {
   return value < 1 ? `${Math.round(value * 60)} min` : `${Math.round(value)} h`
 }
 
-function actions(item: QueueItem): string {
-  const base = `/api/moderation/${item.origin}/${encodeURIComponent(item.id)}`
-  const onEntry = `/api/moderation/entree/${encodeURIComponent(item.targetId)}`
+const TITRES: Record<QueueItem['origin'], string> = {
+  crise: 'Signal de crise',
+  signalement: 'Signalement',
+  relecture: 'Réponse à relire',
+}
 
+function form(action: string, label: string): string {
   // Chaque action est un formulaire POST : un lien serait rejoue par le
   // prechargement du navigateur, et un contenu se masquerait tout seul.
+  return `<form method="post" action="${action}"><button type="submit">${label}</button></form>`
+}
+
+function actions(item: QueueItem): string {
+  const cible =
+    item.targetKind === 'entree'
+      ? `/api/moderation/entree/${encodeURIComponent(item.targetId)}`
+      : `/api/moderation/reponse/${encodeURIComponent(item.targetId)}`
+
+  // Une relecture ne se « marque traitee » pas : une reponse laissee en revue n'a
+  // rien de traite, elle n'est simplement jamais arrivee a son destinataire. Les
+  // deux seules sorties sont de la transmettre ou de la masquer.
+  if (item.origin === 'relecture') {
+    return `<div class="actions">
+      ${form(`${cible}/publier`, 'Transmettre')}
+      ${form(`${cible}/masquer`, 'Masquer')}
+    </div>`
+  }
+
+  const base = `/api/moderation/${item.origin}/${encodeURIComponent(item.id)}`
   const surLaCible =
-    item.targetKind === 'entree' && item.status !== null
-      ? `<form method="post" action="${onEntry}/masquer"><button type="submit">Masquer</button></form>
-         <form method="post" action="${onEntry}/publier"><button type="submit">Publier</button></form>`
+    item.status !== null
+      ? `${form(`${cible}/masquer`, 'Masquer')}${form(`${cible}/publier`, 'Publier')}`
       : ''
 
   return `<div class="actions">
     ${surLaCible}
-    <form method="post" action="${base}/traite"><button type="submit">Marquer traité</button></form>
+    ${form(`${base}/traite`, 'Marquer traité')}
   </div>`
 }
 
@@ -56,7 +78,7 @@ function card(item: QueueItem): string {
       : `<pre>${escapeHtml(item.body)}</pre>`
 
   return `<article class="item">
-    <h2>${item.origin === 'crise' ? 'Signal de crise' : 'Signalement'} — ${escapeHtml(item.targetKind)}</h2>
+    <h2>${TITRES[item.origin]} — ${escapeHtml(item.targetKind)}</h2>
     <p class="meta">Ouvert le ${item.openedAt.toISOString()} · statut ${escapeHtml(item.status ?? 'inconnu')}</p>
     <p class="reason">${escapeHtml(item.reason)}</p>
     ${contenu}

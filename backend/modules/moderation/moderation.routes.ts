@@ -15,7 +15,13 @@ import { Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
 import { findSession } from '../accounts/accounts.service.js'
 import { SESSION_COOKIE, readCookie } from '../accounts/session-cookie.js'
-import { isModerator, markReviewed, readQueue, setEntryStatus } from './moderation.service.js'
+import {
+  isModerator,
+  markReviewed,
+  readQueue,
+  setEntryStatus,
+  setResponseStatus,
+} from './moderation.service.js'
 import { renderQueue } from './moderation.view.js'
 
 export type ModerationOptions = {
@@ -66,6 +72,29 @@ export function moderationRouter(options: ModerationOptions): Router {
         return
       }
       await setEntryStatus(
+        options.pool,
+        request.params.id,
+        action === 'masquer' ? 'bloque' : 'publie'
+      )
+      backToQueue(response)
+    })().catch(() => response.status(500).type('text/plain; charset=utf-8').send('Erreur.'))
+  })
+
+  router.post('/moderation/reponse/:id/:action', (request, response) => {
+    void (async () => {
+      if (!(await allowed(request))) {
+        notFound(response)
+        return
+      }
+      const action = request.params.action
+      if (action !== 'masquer' && action !== 'publier') {
+        notFound(response)
+        return
+      }
+      // « Publier » une reponse veut dire la transmettre a la personne qui a
+      // partage : c'est ce que le bouton dit a l'ecran, et c'est la seule chose
+      // qui sort une relecture de la file.
+      await setResponseStatus(
         options.pool,
         request.params.id,
         action === 'masquer' ? 'bloque' : 'publie'

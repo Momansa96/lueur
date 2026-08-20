@@ -57,6 +57,17 @@ export function JournalHistoryScreen({ navigate }: JournalHistoryScreenProps) {
     <section className="screen">
       <h1>Mes entrées</h1>
 
+      {/* Le partage part d'ici parce que c'est ici qu'on relit ce qu'on a ecrit.
+          L'ecran de partage refait choisir l'entree et montre le texte exact avant
+          l'envoi : un bouton par entree enverrait sans relecture. */}
+      {entries.length > 0 && (
+        <div className="screen__actions">
+          <Button variant="quiet" onClick={() => navigate('partage')}>
+            Partager une entrée dans le cercle
+          </Button>
+        </div>
+      )}
+
       {entries.length === 0 ? (
         <Card>
           <p>Rien d&apos;écrit pour l&apos;instant.</p>

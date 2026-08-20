@@ -1,0 +1,97 @@
+/*
+ * Cercle : filtres, themes et volets.
+ *
+ * Les tags sont des boutons a etat, pas des cases a cocher deguisees : la cible
+ * tactile fait 44 px de haut comme partout ailleurs, et l'etat choisi se lit au
+ * contraste, jamais a la seule couleur - une part du public consulte l'ecran de
+ * nuit, en luminosite minimale.
+ */
+
+.volets {
+  display: flex;
+  gap: 8px;
+  margin-bottom: var(--lueur-gap);
+}
+
+.volet {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--lueur-text-soft);
+  background: transparent;
+  border: 1px solid var(--lueur-border);
+  border-radius: var(--lueur-radius);
+  cursor: pointer;
+}
+
+.volet--actif {
+  color: var(--lueur-accent-text);
+  background: var(--lueur-accent);
+  border-color: var(--lueur-accent);
+  font-weight: 600;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.tag {
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--lueur-text);
+  background: var(--lueur-surface);
+  border: 1px solid var(--lueur-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tag--active {
+  color: var(--lueur-accent-text);
+  background: var(--lueur-accent);
+  border-color: var(--lueur-accent);
+  font-weight: 600;
+}
+
+.tag:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* En lecture, un tag n'est plus un bouton : ni cible tactile, ni curseur. */
+.tags--lecture {
+  margin-top: 8px;
+}
+
+.tag--lecture {
+  min-height: 0;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  color: var(--lueur-text-soft);
+}
+
+.attente {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--lueur-accent);
+}
+
+.reponse {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-left: 3px solid var(--lueur-accent);
+  background: var(--lueur-background);
+  border-radius: 0 var(--lueur-radius) var(--lueur-radius) 0;
+}
+
+.reponse p {
+  margin: 0;
+}

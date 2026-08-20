@@ -264,6 +264,17 @@ l'outil de modération.
 - `reports` avec unicité sur (signaleur, cible).
 - Table des abonnements push créée dès maintenant, même si le push est hors MVP.
 
+**Complété le 20 août 2026** : le garde-fou existe et il est appelé — c'est le partage au
+cercle qui l'appelle. Une entrée à risque n'est pas publiée, elle est écrite avec le statut
+`bloque` et signalée dans la même instruction ; le client, lui, a déjà affiché la ressource
+d'aide avant l'appel, donc sans dépendre du réseau. Une réponse de soutien passe le même
+contrôle : `crisis_flags` sait viser une réponse depuis la v3, et une Oreille peut aller mal.
+
+**Un écart assumé avec le §6.3 ci-dessous** : une entrée bloquée pour *coordonnées* n'est
+pas écrite du tout et n'entre donc pas dans l'outil de modération. Un numéro se corrige en
+deux secondes par la personne elle-même ; faire entrer chaque numéro dans la file humaine
+noierait celle qui doit rester courte pour que le seuil de saturation garde un sens (D-005).
+
 ### 6.4 Outil de modération
 
 Minimal mais réel, sinon la modération n'existe pas :
@@ -308,7 +319,10 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
   vers le serveur, avec confirmation de ce qui part. Le journal local reste la source.
 - Tags d'affinité, liste fermée d'une quinzaine d'entrées, arrêtée avant d'être codée :
   des états, jamais des situations, un tag trop précis étant identifiant dans une petite
-  communauté.
+  communauté. **Fait le 20 août 2026** — quinze tags dans `shared/affinity-tags.ts`, un à
+  trois par entrée, validés côté serveur comme côté client (D-006). Ce que la liste
+  n'ouvre pas — détresse aiguë, violences subies, données sensibles — est gardé par un
+  test.
 - Flux du cercle, filtré par tags. **Pas de scroll infini** : pagination explicite,
   volumes courts.
 - Réponses de soutien, **quota par entrée reçue (2 ou 3), pas par Oreille émettrice**.
@@ -322,6 +336,19 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 - Signalement accessible sur chaque entrée et chaque réponse.
 - Quotas de partage calculés **dans le fuseau de l'utilisateur**.
 - Job de purge du contenu partagé à 90 jours. Il ne touche à rien de local.
+
+**Fait le 20 août 2026**, sauf la notification in-app, remplacée par le volet « Mes
+partages » : une notification qui apparaît au lancement dirait la même chose au même
+moment, en s'ajoutant au bandeau de rappel déjà présent sur l'accueil.
+
+Trois quotas tiennent à des index uniques partiels plutôt qu'à un comptage relu avant
+d'écrire — un partage par jour local, trois réponses par entrée, une réponse par personne.
+Le `where status <> 'bloque'` de ces index est ce qui empêche qu'une entrée bloquée coûte
+sa journée à son auteur.
+
+La purge existe (`npm run purge`) mais **n'est branchée sur aucune tâche planifiée** : une
+tâche planifiée modifie le déploiement de production, c'est une décision à prendre avant
+l'ouverture.
 
 ### Tests
 

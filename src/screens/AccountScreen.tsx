@@ -29,20 +29,20 @@ type Status = 'chargement' | 'sans-compte' | 'code-affiche' | 'avec-compte'
 /**
  * Les deux profils, dits avec les mots de la personne et non ceux du modele.
  *
- * Le profil ne donne aucun droit aujourd'hui : le cercle n'existe qu'au jalon 4.
- * La phrase sur la relecture des premieres reponses est un engagement pris ici :
- * elle doit exister dans le produit avant que le cercle ouvre, sans quoi cet
- * ecran ment.
+ * Le profil ne donne toujours aucun droit : le cercle est ouvert aux deux, et une
+ * personne qui traverse quelque chose peut tout autant repondre a quelqu'un.
+ * L'engagement pris ici sur la relecture des premieres reponses, lui, est tenu
+ * depuis le jalon 4 - la file de moderation porte cette troisieme origine.
  */
 const PROFILES: Record<ProfileType, { title: string; detail: string }> = {
   partage: {
     title: 'Je traverse quelque chose',
-    detail: 'Tu écris pour toi, et tu pourras partager une entrée dans le cercle quand il ouvrira.',
+    detail: 'Tu écris pour toi, et tu peux partager une entrée dans le cercle quand tu le veux.',
   },
   oreille: {
     title: 'Je suis une Oreille',
     detail:
-      "Tu viens surtout pour répondre à ce que d'autres partagent. À l'ouverture du cercle, les premières réponses d'une nouvelle Oreille sont relues avant d'être visibles.",
+      "Tu viens surtout pour répondre à ce que d'autres partagent. Tes premières réponses sont relues par une personne avant d'être transmises.",
   },
 }
 
@@ -191,8 +191,8 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
         <>
           <Card title="À quoi sert un compte">
             <p>
-              Un compte te permettra de partager une entrée dans le cercle et de recevoir des
-              réponses. Il ne demande ni nom, ni adresse, ni téléphone.
+              Un compte te permet de partager une entrée dans le cercle et de recevoir des réponses.
+              Il ne demande ni nom, ni adresse, ni téléphone.
             </p>
             <p>Ton journal et ton humeur restent sur ce téléphone dans tous les cas.</p>
           </Card>

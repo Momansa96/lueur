@@ -17,16 +17,36 @@ locale.
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-**Jalon 3 commencé** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
+**Jalon 4, de bout en bout** : la liste fermée des tags d'affinité est arrêtée
+(`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
+`backend/modules/circle/` porte le partage, le flux paginé et filtré par thème, les
+réponses de soutien, les signalements et ce que chacun retrouve de ses propres partages.
+Côté application, `ShareScreen` et `CircleScreen` (onglet **Cercle**), avec
+`src/services/circle.ts` pour seul point de contact réseau. La purge à 90 jours existe en
+`npm run purge`, mais **rien ne la déclenche toute seule** — voir `DEPLOIEMENT.md`.
+
+**Le garde-fou tourne sur l'appareil et n'envoie rien** (D-007) : sur un signal de risque,
+la ressource d'aide s'affiche et le texte ne quitte pas le téléphone — c'est ce qui la rend
+visible hors ligne. Le contrôle serveur reste l'autorité pour ce qui lui parvient, c'est-à-dire
+pour les applications installées dont le filtre a pris du retard.
+
+**Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
 implémentation, appelée par le client pour le retour immédiat et par le serveur comme
 autorité. Il n'a **aucun appelant en production** pour l'instant, et c'est normal : ses deux
 appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le partage au cercle
 (J4). Le journal privé n'est jamais inspecté (D-001).
 
 Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
-`crisis_flags`) et **v4** (`reports`, `push_subscriptions`, rôle de modération).
-`crisis_flags` vise une entrée **ou** une réponse, et sa trace survit volontairement à la
-purge à 90 jours.
+`crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération), **v5**
+(tags d'affinité, jour local de partage, `responses`) et **v6** (une réponse par personne
+et par entrée). `crisis_flags` vise une entrée **ou**
+une réponse, et sa trace survit volontairement à la purge à 90 jours.
+
+Trois garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
+moment d'écrire : un partage par jour local et par personne, trois réponses par entrée, une
+réponse par personne et par entrée. Le `where status <> 'bloque'` de ces index n'est pas un
+détail — c'est ce qui empêche qu'une entrée bloquée coûte sa journée à son auteur, et que
+des réponses inacceptables ferment une entrée à toute réponse utile.
 
 **L'outil de modération existe** : `backend/modules/moderation/`, rendu par le serveur à
 `/api/moderation`, sans une ligne de JavaScript ni un octet ajouté au paquet de
@@ -34,11 +54,23 @@ l'application. L'accès tient au rôle `moderation` sur le compte — voir `DEPL
 pour le poser. La règle de saturation est écrite (D-005) et l'outil affiche l'état de la
 file au regard d'elle.
 
-La base de production est encore en **v2** : rien ne lit ces tables depuis l'application,
-mais `npm run migrate` est à jouer sur Neon avant de se servir de la modération en ligne.
+La file mélange **trois** origines dans le même ordre d'ancienneté : signal de crise,
+signalement, et **relecture des premières réponses d'une nouvelle Oreille** — la promesse
+affichée sur l'écran de profil depuis le J2 (D-004). Une relecture ne se « marque traitée »
+pas : les deux seules sorties sont de transmettre la réponse ou de la masquer, parce
+qu'une réponse laissée en revue n'est jamais arrivée à son destinataire.
+
+La base de production a été migrée jusqu'à la **v4** le 19 août 2026. Les **v5 et v6
+restent à appliquer** (`npm run migrate` sur l'URL Neon) : rien ne les lit encore depuis
+l'application, mais le cercle ne fonctionnera pas sans elles.
 
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».
+
+**Le paquet est passé de 70,6 à 76,9 ko compressés** avec le cercle, dont l'essentiel vient
+des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
+fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit sur
+la zone cible.
 
 Projet personnel, dépôt GitHub privé `Momansa96/lueur`. Deux branches : `develop`, où l'on
 commite directement, et `main` = production. Voir « Manière de développer ».
@@ -165,6 +197,7 @@ npm run types:function # compile api/index.ts comme Vercel le fait (nodenext).
                        # pas en ligne alors que tsc -b reste vert. Voir DEPLOIEMENT.md.
 
 npm run migrate        # applique les migrations Postgres sur DATABASE_URL
+npm run purge          # supprime le contenu partage de plus de 90 jours (jamais un compte)
 
 npm test               # suite complète, une fois
 npm run test:watch     # mode veille

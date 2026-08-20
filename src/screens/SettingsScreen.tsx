@@ -168,8 +168,8 @@ export function SettingsScreen({ navigate }: SettingsScreenProps) {
           barre de navigation, ou il suggererait une inscription obligatoire. */}
       <Card title="Mon compte">
         <p>
-          Un compte anonyme te permettra de partager une entrée dans le cercle. Il ne demande ni
-          nom, ni adresse. Ton journal reste sur ce téléphone dans tous les cas.
+          Un compte anonyme te permet de partager une entrée dans le cercle. Il ne demande ni nom,
+          ni adresse. Ton journal reste sur ce téléphone dans tous les cas.
         </p>
         <div className="screen__actions">
           <Button variant="quiet" onClick={() => navigate('compte')}>
