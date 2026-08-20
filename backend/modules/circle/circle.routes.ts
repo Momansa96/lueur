@@ -9,11 +9,11 @@
 
 import { Router, type Request } from 'express'
 import type { Pool } from 'pg'
-import { parseAffinityTags } from '../../../shared/affinity-tags.js'
+import { isAffinityTag, parseAffinityTags } from '../../../shared/affinity-tags.js'
 import { SHARED_BODY_MAX_LENGTH } from '../../../shared/circle.js'
 import { findSession } from '../accounts/accounts.service.js'
 import { SESSION_COOKIE, readCookie } from '../accounts/session-cookie.js'
-import { shareEntry } from './circle.service.js'
+import { readFeed, shareEntry } from './circle.service.js'
 import { parseSharedDay } from './shared-day.js'
 
 export type CircleOptions = {
@@ -99,6 +99,34 @@ export function circleRouter(options: CircleOptions): Router {
           return
       }
     })().catch(() => response.status(500).json({ erreur: 'Partage impossible.' }))
+  })
+
+  router.get('/cercle/flux', (request, response) => {
+    void (async () => {
+      const readerId = await currentAccount(request)
+      if (readerId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+
+      const brut = request.query['themes']
+      const themes =
+        typeof brut === 'string' && brut.length > 0 ? brut.split(',').map((t) => t.trim()) : []
+      // Un theme inconnu dans le filtre est refuse plutot qu'ignore : l'ignorer
+      // rendrait tout le flux, et la personne croirait lire un flux filtre.
+      if (!themes.every(isAffinityTag)) {
+        response.status(400).json({ erreur: 'Theme de filtre inconnu.' })
+        return
+      }
+
+      const page = Number(request.query['page'] ?? 1)
+      if (!Number.isInteger(page) || page < 1) {
+        response.status(400).json({ erreur: 'Page invalide.' })
+        return
+      }
+
+      response.status(200).json(await readFeed(options.pool, { readerId, tags: themes, page }))
+    })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
   })
 
   return router

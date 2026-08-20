@@ -106,3 +106,101 @@ export async function shareEntry(pool: Pool, demande: ShareRequest): Promise<Sha
     throw cause
   }
 }
+
+/**
+ * Page du flux du cercle.
+ *
+ * Volumes courts et pagination explicite : pas de defilement infini. Ce n'est pas
+ * une preference d'interface — un flux sans fin, sur ce contenu et ce public, se
+ * parcourt jusqu'a l'epuisement.
+ */
+export const FEED_PAGE_SIZE = 10
+
+/**
+ * Age a partir duquel une entree sans reponse remonte en tete.
+ *
+ * **Le seul calcul de duree du produit qui se fait en absolu**, et non dans le
+ * fuseau de quelqu'un : six heures sont six heures pour tout le monde. La regle du
+ * fuseau vise les journees calendaires (quota, check-in), pas les delais.
+ *
+ * C'est le mecanisme anti-cercle-vide, pas un confort de tri : une entree partagee
+ * et jamais lue est le pire resultat possible du produit.
+ */
+const UNANSWERED_HOURS = 6
+
+export type FeedEntry = {
+  readonly id: string
+  readonly texte: string
+  readonly tags: readonly string[]
+  readonly partageeLe: string
+  readonly reponses: number
+  /** Vraie tant que personne n'a repondu et que l'entree a passe six heures. */
+  readonly enAttente: boolean
+}
+
+export type FeedPage = {
+  readonly entrees: readonly FeedEntry[]
+  readonly suite: boolean
+}
+
+export type FeedQuery = {
+  readonly readerId: string
+  /** Filtre par themes. Vide ou absent : tout le flux. */
+  readonly tags?: readonly string[]
+  readonly page: number
+}
+
+/**
+ * Flux du cercle, sans jamais dire qui a ecrit quoi.
+ *
+ * `author_id` ne sort pas de cette fonction. Il sert a deux choses ici, et a rien
+ * d'autre : ecarter ses propres entrees, et c'est tout. Le cercle est anonyme, et
+ * l'anonymat se tient a la source plutot qu'en oubliant un champ a l'affichage.
+ *
+ * Aucun filtre sur le type de profil : se declarer Oreille n'ouvre aucun droit
+ * (D-004), et une personne qui traverse quelque chose peut tout autant repondre a
+ * quelqu'un d'autre.
+ */
+export async function readFeed(pool: Pool, query: FeedQuery): Promise<FeedPage> {
+  const tags = query.tags !== undefined && query.tags.length > 0 ? query.tags : null
+  const page = Math.max(1, Math.trunc(query.page))
+  // Une ligne de plus que la page : c'est ce qui dit s'il y a une suite, sans
+  // compter la table entiere a chaque affichage.
+  const limit = FEED_PAGE_SIZE + 1
+
+  const result = await pool.query<{
+    id: string
+    body: string
+    tags: string[]
+    shared_at: Date
+    reponses: string
+    en_attente: boolean
+  }>(
+    `select e.id, e.body, e.tags, e.shared_at,
+            count(r.id) filter (where r.status = 'publie') as reponses,
+            (count(r.id) filter (where r.status = 'publie') = 0
+             and e.shared_at < now() - make_interval(hours => $5::int)) as en_attente
+     from journal_entries e
+     left join responses r on r.entry_id = e.id
+     where e.status = 'publie'
+       and e.author_id <> $1
+       and ($2::text[] is null or e.tags && $2::text[])
+     group by e.id
+     order by en_attente desc, e.shared_at desc
+     limit $3 offset $4`,
+    [query.readerId, tags, limit, (page - 1) * FEED_PAGE_SIZE, UNANSWERED_HOURS]
+  )
+
+  const rows = result.rows.slice(0, FEED_PAGE_SIZE)
+  return {
+    entrees: rows.map((row) => ({
+      id: row.id,
+      texte: row.body,
+      tags: row.tags,
+      partageeLe: row.shared_at.toISOString(),
+      reponses: Number(row.reponses),
+      enAttente: row.en_attente,
+    })),
+    suite: result.rows.length > FEED_PAGE_SIZE,
+  }
+}

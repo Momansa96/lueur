@@ -199,3 +199,201 @@ suite('partage au cercle', () => {
     expect((await partager(cookie, { texte: 'a'.repeat(4001) })).status).toBe(400)
   })
 })
+
+const FLUX = 'test_circle_flux'
+
+suite('flux du cercle', () => {
+  let pool: Pool
+  let server: Server
+  let base: string
+
+  beforeAll(async () => {
+    pool = testPool(FLUX)
+    await resetSchema(pool, FLUX)
+    await migrate(pool)
+    server = createServer(createApp({ pool, words: FRENCH_WORDS, secureCookies: false }))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
+  })
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error === undefined ? resolve() : reject(error)))
+    })
+    await pool.end()
+  })
+
+  const compte = async (): Promise<{ cookie: string; id: string }> => {
+    const response = await fetch(`${base}/comptes`, { method: 'POST' })
+    const cookie = (response.headers.getSetCookie()[0] as string).split(';')[0] as string
+    const code = ((await response.json()) as { code: string }).code
+    const prefix = code.split('-')[1] as string
+    const found = await pool.query<{ id: string }>(
+      'select id from accounts where recovery_prefix = $1',
+      [prefix]
+    )
+    return { cookie, id: found.rows[0]?.id as string }
+  }
+
+  /** Entree posee directement : le flux se teste sur des ages qu'aucun appel ne produit. */
+  const poser = async (
+    authorId: string,
+    body: string,
+    options: { tags?: string[]; ageHeures?: number; status?: string; jour?: string } = {}
+  ): Promise<string> => {
+    const written = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, tags, shared_day, status, shared_at)
+       values ($1, $2, $3, $4, $5, now() - make_interval(hours => $6::int))
+       returning id`,
+      [
+        authorId,
+        body,
+        options.tags ?? ['isolement'],
+        options.jour ?? AUJOURD_HUI,
+        options.status ?? 'publie',
+        options.ageHeures ?? 0,
+      ]
+    )
+    return written.rows[0]?.id as string
+  }
+
+  const flux = async (cookie: string, requete = ''): Promise<Response> =>
+    fetch(`${base}/cercle/flux${requete}`, { headers: { cookie } })
+
+  it('exige une session', async () => {
+    expect((await flux('')).status).toBe(401)
+  })
+
+  it('ne montre jamais une entree bloquee', async () => {
+    // Le filtre au moment d'ecrire ne suffit pas : c'est le chemin de lecture qui
+    // rend visible, et un correctif applique a un seul des deux est le defaut
+    // classique. Cette entree a ete bloquee par le garde-fou.
+    const auteur = await compte()
+    const lecteur = await compte()
+    await poser(auteur.id, 'contenu bloque par le garde-fou', { status: 'bloque' })
+
+    const page = (await (await flux(lecteur.cookie)).json()) as { entrees: { texte: string }[] }
+    expect(page.entrees).toHaveLength(0)
+  })
+
+  it('ne montre pas a quelqu un ses propres entrees', async () => {
+    const auteur = await compte()
+    await poser(auteur.id, 'ma propre entree')
+
+    const page = (await (await flux(auteur.cookie)).json()) as { entrees: unknown[] }
+    expect(page.entrees).toHaveLength(0)
+  })
+
+  it('ne dit jamais qui a ecrit', async () => {
+    const auteur = await compte()
+    const lecteur = await compte()
+    await poser(auteur.id, 'entree anonyme')
+
+    const brut = await (await flux(lecteur.cookie)).text()
+    expect(brut).toContain('entree anonyme')
+    expect(brut).not.toContain(auteur.id)
+    expect(brut).not.toContain('author')
+  })
+
+  it('remonte en tete ce qui attend depuis plus de six heures', async () => {
+    // Le mecanisme anti-cercle-vide : une entree partagee et jamais lue est le
+    // pire resultat possible du produit. Elle passe donc devant une entree plus
+    // recente, ce que l'ordre par date seul ne ferait jamais.
+    const ancien = await compte()
+    const recent = await compte()
+    const lecteur = await compte()
+    await poser(ancien.id, 'sans reponse depuis hier soir', { ageHeures: 8 })
+    await poser(recent.id, 'partagee il y a un instant', { ageHeures: 0 })
+
+    const page = (await (await flux(lecteur.cookie)).json()) as {
+      entrees: { texte: string; enAttente: boolean }[]
+    }
+    expect(page.entrees[0]?.texte).toBe('sans reponse depuis hier soir')
+    expect(page.entrees[0]?.enAttente).toBe(true)
+    expect(page.entrees[1]?.enAttente).toBe(false)
+  })
+
+  it('cesse de faire remonter une entree des qu elle a une reponse', async () => {
+    const auteur = await compte()
+    const oreille = await compte()
+    const lecteur = await compte()
+    const entree = await poser(auteur.id, 'entree ancienne mais lue', { ageHeures: 10 })
+    await pool.query(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, 'je te lis', 1, 'publie')`,
+      [entree, oreille.id]
+    )
+
+    const page = (await (await flux(lecteur.cookie)).json()) as {
+      entrees: { texte: string; enAttente: boolean; reponses: number }[]
+    }
+    const trouvee = page.entrees.find((e) => e.texte === 'entree ancienne mais lue')
+    expect(trouvee?.enAttente).toBe(false)
+    expect(trouvee?.reponses).toBe(1)
+  })
+
+  it('ne compte pas une reponse bloquee comme une reponse recue', async () => {
+    // Sinon une reponse inacceptable suffirait a sortir l'entree de la file
+    // d'attente, et personne ne verrait plus qu'elle attend.
+    const auteur = await compte()
+    const oreille = await compte()
+    const lecteur = await compte()
+    const entree = await poser(auteur.id, 'entree repondue puis masquee', { ageHeures: 9 })
+    await pool.query(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, 'reponse inacceptable', 1, 'bloque')`,
+      [entree, oreille.id]
+    )
+
+    const page = (await (await flux(lecteur.cookie)).json()) as {
+      entrees: { texte: string; enAttente: boolean; reponses: number }[]
+    }
+    const trouvee = page.entrees.find((e) => e.texte === 'entree repondue puis masquee')
+    expect(trouvee?.reponses).toBe(0)
+    expect(trouvee?.enAttente).toBe(true)
+  })
+
+  it('filtre par theme, et refuse un theme qui n existe pas', async () => {
+    const auteur = await compte()
+    const autre = await compte()
+    const lecteur = await compte()
+    await poser(auteur.id, 'entree sur l argent', { tags: ['argent'] })
+    await poser(autre.id, 'entree sur le deuil', { tags: ['deuil'] })
+
+    const page = (await (await flux(lecteur.cookie, '?themes=argent')).json()) as {
+      entrees: { texte: string }[]
+    }
+    expect(page.entrees.map((e) => e.texte)).toContain('entree sur l argent')
+    expect(page.entrees.map((e) => e.texte)).not.toContain('entree sur le deuil')
+
+    expect((await flux(lecteur.cookie, '?themes=licencie-a-porto-novo')).status).toBe(400)
+  })
+
+  it('pagine explicitement, sans defilement infini', async () => {
+    const lecteur = await compte()
+    const auteur = await compte()
+    // Douze entrees du meme auteur, sur des jours differents : le quota
+    // quotidien porte sur le partage, pas sur ce banc d'essai.
+    for (let index = 0; index < 12; index += 1) {
+      await poser(auteur.id, `entree paginee ${index}`, {
+        tags: ['sommeil'],
+        jour: `2026-07-${String(index + 1).padStart(2, '0')}`,
+        ageHeures: index,
+      })
+    }
+
+    const premiere = (await (await flux(lecteur.cookie, '?themes=sommeil&page=1')).json()) as {
+      entrees: unknown[]
+      suite: boolean
+    }
+    expect(premiere.entrees).toHaveLength(10)
+    expect(premiere.suite).toBe(true)
+
+    const seconde = (await (await flux(lecteur.cookie, '?themes=sommeil&page=2')).json()) as {
+      entrees: unknown[]
+      suite: boolean
+    }
+    expect(seconde.entrees).toHaveLength(2)
+    expect(seconde.suite).toBe(false)
+  })
+})
