@@ -1,46 +1,87 @@
 /*
- * Jetons de theme.
+ * Charte graphique de Lueur. Voir docs/CHARTE_GRAPHIQUE.md pour le raisonnement.
  *
  * Contraintes de conception, pas de gout : aucun degrade, aucun emoji, aucune
  * couleur qui dramatise. Les contrastes texte/fond sont tenus au-dessus de 4,5:1
  * dans les deux modes - une part importante du public consultera l'application de
  * nuit, sur un ecran bas de gamme.
+ *
+ * Ce qui a change le 20 aout 2026, apres un retour de testeurs qui trouvaient
+ * l'interface deprimante : le fond etait un gris desature et les cartes etaient
+ * blanches, donc l'ecran entier etait gris. Sobre et gris ne sont pas synonymes.
+ * La base est desormais un sable chaud, et l'ambre - la lueur - est la couleur de
+ * la marque. Le vert profond reste, mais comme couleur de l'action, pas comme seule
+ * couleur de l'ecran.
+ *
+ * Deux familles, deux roles a ne pas melanger :
+ *   --lueur-accent  ce sur quoi on appuie. Contraste garanti avec son texte.
+ *   --lueur-glow    la lumiere. Decorative, jamais porteuse de sens seule, et
+ *                   jamais utilisee comme fond de texte : --lueur-glow-text existe
+ *                   pour ca.
  */
 
 :root {
-  --lueur-background: #f6f4f1;
+  /* Sable chaud plutot que gris : c'est le changement qui porte tout le reste. */
+  --lueur-background: #fbf7f1;
   --lueur-surface: #ffffff;
-  --lueur-border: #e2ddd6;
-  --lueur-text: #1c2027;
-  --lueur-text-soft: #59616e;
-  --lueur-accent: #2f6f6b;
-  --lueur-accent-text: #ffffff;
-  --lueur-warning-surface: #fdf6e6;
-  --lueur-warning-border: #d9c48a;
-  --lueur-warning-text: #6b5310;
+  /* Zones secondaires : une carte dans une carte, une citation, un fond d'onglet. */
+  --lueur-surface-soft: #f4ede3;
+  --lueur-border: #e7dccc;
 
-  --lueur-radius: 12px;
+  --lueur-text: #211d18;
+  --lueur-text-soft: #5f574c;
+
+  --lueur-accent: #14595b;
+  --lueur-accent-text: #ffffff;
+  --lueur-accent-soft: #e2eeed;
+
+  --lueur-glow: #e08a2e;
+  /* L'ambre lisible : sur fond clair, --lueur-glow ne passe pas 4,5:1 en texte. */
+  --lueur-glow-text: #8a4b10;
+  --lueur-glow-soft: #fbeedd;
+
+  --lueur-warning-surface: #fdf3e2;
+  --lueur-warning-border: #e3c58c;
+  --lueur-warning-text: #6b4a10;
+
+  --lueur-radius: 14px;
+  --lueur-radius-small: 10px;
   --lueur-gap: 16px;
   --lueur-measure: 34rem;
+  /* Ombre unique, tres basse : elle detache la carte du sable sans la faire flotter. */
+  --lueur-shadow: 0 1px 2px rgb(33 29 24 / 6%);
 
   --lueur-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --lueur-line-height: 1.55;
+  --lueur-line-height: 1.6;
 
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --lueur-background: #14171c;
-    --lueur-surface: #1b1f27;
-    --lueur-border: #2a303b;
-    --lueur-text: #e9e7e3;
-    --lueur-text-soft: #a3abb8;
-    --lueur-accent: #6fb3ac;
-    --lueur-accent-text: #102422;
-    --lueur-warning-surface: #241f14;
+    /* Noir chaud, pas bleu : la version sombre est celle des mauvaises nuits, elle
+       ne doit pas etre plus froide que l'autre. */
+    --lueur-background: #14120f;
+    --lueur-surface: #1e1b16;
+    --lueur-surface-soft: #262119;
+    --lueur-border: #332c22;
+
+    --lueur-text: #f0eae0;
+    --lueur-text-soft: #b0a695;
+
+    --lueur-accent: #6fbfb4;
+    --lueur-accent-text: #0c2523;
+    --lueur-accent-soft: #1b2a29;
+
+    --lueur-glow: #f0a64a;
+    --lueur-glow-text: #f0a64a;
+    --lueur-glow-soft: #2a2116;
+
+    --lueur-warning-surface: #251f14;
     --lueur-warning-border: #5c4a22;
-    --lueur-warning-text: #e2cd96;
+    --lueur-warning-text: #e8d3a0;
+
+    --lueur-shadow: none;
   }
 }
 
@@ -56,34 +97,52 @@ body {
   color: var(--lueur-text);
   font-family: var(--lueur-font);
   line-height: var(--lueur-line-height);
+  -webkit-font-smoothing: antialiased;
   /* Zone sure des ecrans a encoche : l'application tourne en plein ecran une fois
      installee, sans barre de navigateur pour absorber les marges. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
 
+/*
+ * Echelle typographique.
+ *
+ * Elle existe pour qu'un ecran ait un debut. Avant, tout etait a la meme taille et
+ * la page se lisait comme un formulaire : c'est la premiere cause du « trop simple »
+ * remonte par les testeurs, avant meme la couleur.
+ */
 h1,
-h2 {
+h2,
+h3 {
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   margin: 0 0 0.5em;
+  text-wrap: balance;
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
 }
 
 h2 {
-  font-size: 1.125rem;
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
 }
 
 p {
   margin: 0 0 1em;
+  text-wrap: pretty;
 }
 
 :focus-visible {
-  outline: 2px solid var(--lueur-accent);
+  outline: 2px solid var(--lueur-glow);
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -12,6 +12,7 @@ import { HelpScreen } from './screens/HelpScreen'
 import { CircleScreen } from './screens/CircleScreen'
 import { ShareScreen } from './screens/ShareScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
+import { Wordmark } from './components/Logo'
 import { readSettings, writeSettings } from './storage/settings'
 import { requestPersistentStorage } from './storage/persistence'
 import './App.css'
@@ -67,6 +68,10 @@ export function App() {
   return (
     <>
       <main className="app">
+        {/* L'en-tete ne porte aucune action : il dit seulement ou l'on est. */}
+        <header className="brand">
+          <Wordmark />
+        </header>
         {failure !== null && <p className="screen__failure">{failure}</p>}
         {renderRoute(route, navigate)}
       </main>

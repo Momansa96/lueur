@@ -3,7 +3,35 @@
   margin: 0 auto;
   /* La marge basse degage la barre de navigation fixe, y compris au-dessus de la
      zone sure des iPhone recents. */
-  padding: 24px var(--lueur-gap) calc(88px + env(safe-area-inset-bottom));
+  padding: 8px var(--lueur-gap) calc(88px + env(safe-area-inset-bottom));
+}
+
+/*
+ * En-tete de marque.
+ *
+ * Une application sans nom a l'ecran ressemble a un formulaire, et c'est la
+ * deuxieme cause du « trop simple » remonte par les testeurs. L'en-tete ne porte
+ * aucune action : il dit ou l'on est, et il s'efface.
+ */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 10px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wordmark__name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--lueur-text);
 }
 
 .screen__hint {
@@ -22,10 +50,17 @@
   margin: 0 0 4px;
 }
 
+/*
+ * Le prompt qui a ouvert une entree. Il est cite, pas ecrit : c'est une question
+ * posee par l'application, et la distinguer du texte de la personne evite de lui
+ * faire relire ses propres mots melanges aux notres.
+ */
 .screen__prompt {
   color: var(--lueur-text-soft);
   font-style: italic;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding-left: 12px;
+  border-left: 2px solid var(--lueur-border);
 }
 
 .screen__entry {
@@ -37,6 +72,7 @@
   display: block;
   color: var(--lueur-text-soft);
   font-size: 0.9rem;
+  font-weight: 500;
   margin: 12px 0 6px;
 }
 
@@ -46,9 +82,9 @@
   padding: 12px;
   font: inherit;
   color: var(--lueur-text);
-  background: var(--lueur-background);
+  background: var(--lueur-surface);
   border: 1px solid var(--lueur-border);
-  border-radius: var(--lueur-radius);
+  border-radius: var(--lueur-radius-small);
   resize: vertical;
 }
 
@@ -95,14 +131,18 @@
   flex: 1;
   min-height: 56px;
   border: 0;
+  border-top: 2px solid transparent;
   background: transparent;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   color: var(--lueur-text-soft);
   cursor: pointer;
 }
 
+/* L'onglet actif se distingue par la couleur ET par le trait : une difference de
+   couleur seule disparait pour une part des daltoniens, et sur un ecran use. */
 .tabbar__item--active {
   color: var(--lueur-accent);
+  border-top-color: var(--lueur-accent);
   font-weight: 600;
 }
