@@ -8,6 +8,7 @@ import {
   readEntries,
   saveEntry,
 } from '../journal'
+import { SHARED_BODY_MAX_LENGTH } from '../../../shared/circle'
 
 function freshDatabase() {
   return { name: `test-journal-${crypto.randomUUID()}` }
@@ -97,5 +98,17 @@ describe('journal prive', () => {
 
     const entries = await readEntries(options)
     expect(entries.map((entry) => entry.id)).toEqual([kept.id])
+  })
+})
+
+/*
+ * Deux limites, une seule verite. Une entree partagee est la copie d'une entree
+ * locale : si le serveur acceptait moins long que ce que l'application laisse
+ * ecrire, le refus arriverait apres coup, sur un texte deja compose, et il n'y
+ * aurait rien a repondre a la personne.
+ */
+describe('la limite locale et celle du cercle', () => {
+  it('laisse partager n importe quelle entree locale', () => {
+    expect(JOURNAL_MAX_LENGTH).toBeLessThanOrEqual(SHARED_BODY_MAX_LENGTH)
   })
 })
