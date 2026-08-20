@@ -7,6 +7,37 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-009 — La nuit, et un seul thème
+
+**Date** : 20 août 2026 · **Statut** : retenue
+
+L'application n'a **qu'un seul thème** : un bleu de nuit (`#14162B`), l'or comme lumière et
+comme action (`#E8B96A`), la lavande pour tout ce qui vient des autres (`#9B93C9`). Le
+réglage clair/sombre du système n'est plus consulté, et `color-scheme` est fixé à `dark`.
+
+**Pourquoi la nuit.** Le nom est l'image du produit : une petite lumière qui reste allumée.
+Une lueur ne se lit que sur du sombre — un point d'ambre sur du sable est une tache, pas
+une lumière. La version claire livrée le matin même montrait un logo dont le sujet ne
+pouvait pas fonctionner : c'est ce qu'a pointé le wireframe de référence, et c'est juste.
+
+**Pourquoi un seul.** Servir l'identité à moitié, selon un réglage que la personne n'a pas
+posé pour nous, revient à ne pas l'avoir : la moitié des gens ouvriraient une application
+qui n'est pas celle qu'on a dessinée. Un thème unique est aussi un thème qu'on peut
+réellement vérifier — deux palettes, c'est deux fois les contrastes à tenir, et l'une des
+deux finit toujours par prendre du retard.
+
+**Ce que ça coûte, et qu'il faut surveiller.** Une interface sombre est plus difficile à
+lire **en plein soleil**, et une partie du parc visé est un parc d'écrans bas de gamme,
+souvent consultés dehors. C'est le seul argument sérieux contre cette décision, et il n'est
+pas tranché par le raisonnement : il se tranche par l'observation. **À vérifier
+explicitement pendant le test en groupe fermé.** Si la lisibilité diurne échoue là, on
+ajoute une variante claire — avec des preuves, pas par précaution.
+
+**Ce qui ne change pas.** L'or et l'action sont désormais la même couleur, ce qui était le
+vrai défaut de la version précédente : la marque était ambre et les boutons sarcelle, donc
+rien à l'écran ne ressemblait au produit. La lavande n'est **jamais** une action — un
+bouton lavande se confondrait avec une présence.
+
 ## D-008 — Le consentement, sa version, et ce qu'il couvre
 
 **Date** : 20 août 2026 · **Statut** : retenue

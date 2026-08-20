@@ -1,5 +1,6 @@
 import { HELP_RESOURCES } from '../data/help-resources'
 import { isOpenAt } from '../utils/opening-hours'
+import { IconPhone } from './icons'
 import './HelpResources.css'
 
 /**
@@ -39,6 +40,7 @@ export function HelpResources({ now = new Date() }: HelpResourcesProps) {
                   {/* Le numero reste appelable meme hors des heures : quelqu'un peut
                       vouloir le noter pour demain, ou tenter quand meme. */}
                   <a className="help__dial" href={`tel:${number.dial}`}>
+                    <IconPhone size={18} />
                     {number.label}
                   </a>
                 </li>

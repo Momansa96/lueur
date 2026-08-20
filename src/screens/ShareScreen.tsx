@@ -236,7 +236,7 @@ function ShareResult({ outcome, onRestart, navigate }: ShareResultProps) {
       // ressource d'aide passe avant tout le reste de l'ecran.
       return (
         <>
-          <Card>
+          <Card tone="crise">
             <p>Ce que tu as écrit reste ici, sur ton téléphone. Rien n&apos;a été envoyé.</p>
             <p>Si tu veux parler à quelqu&apos;un maintenant, ces lignes existent pour ça.</p>
           </Card>

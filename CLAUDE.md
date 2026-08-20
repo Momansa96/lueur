@@ -75,7 +75,13 @@ l'application, mais le cercle ne fonctionnera pas sans elles.
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».
 
-**Le paquet est passé de 70,6 à 77,3 ko compressés** avec le cercle, dont l'essentiel vient
+**L'identité visuelle est la nuit, et il n'y a qu'un thème** (D-009) : bleu de nuit, l'or
+comme lumière *et* comme action, la lavande pour ce qui vient des autres. Le réglage
+clair/sombre du système n'est plus consulté. Voir `docs/CHARTE_GRAPHIQUE.md` — et son
+point ouvert : **la lisibilité en plein soleil est à vérifier pendant le test en groupe
+fermé**, c'est le seul argument sérieux contre le thème unique.
+
+**Le paquet pèse 85,15 ko compressés** (82,15 de JS, 3,00 de CSS), dont l'essentiel vient
 des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
 fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit sur
 la zone cible.

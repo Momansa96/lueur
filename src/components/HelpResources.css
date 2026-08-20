@@ -10,6 +10,7 @@
 }
 
 .help__item {
+  background: var(--lueur-surface);
   border: 1px solid var(--lueur-border);
   border-radius: var(--lueur-radius);
   padding: var(--lueur-gap);
@@ -37,6 +38,10 @@
 /* L'etat ne se distingue pas que par la couleur : le texte le dit en toutes
    lettres, une couleur seule serait illisible en plein soleil comme pour une
    personne daltonienne. */
+.help__state--ouvert {
+  color: var(--lueur-glow-text);
+}
+
 .help__state--ferme {
   color: var(--lueur-text-soft);
 }
@@ -50,16 +55,26 @@
   gap: 8px;
 }
 
+/*
+ * Le numero est un bouton plein, pas un lien souligne.
+ *
+ * C'est la seule action de cet ecran, et elle est composee en tremblant : elle
+ * prend l'or de l'action, toute la largeur, et une cible de 52 px. Un lien
+ * discret oblige a viser.
+ */
 .help__dial {
-  display: block;
-  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
   padding: 12px;
+  background: var(--lueur-accent);
   border: 1px solid var(--lueur-accent);
-  border-radius: var(--lueur-radius);
-  text-align: center;
+  border-radius: var(--lueur-radius-small);
   font-size: 1.15rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-decoration: none;
-  color: var(--lueur-text);
+  color: var(--lueur-accent-text);
 }

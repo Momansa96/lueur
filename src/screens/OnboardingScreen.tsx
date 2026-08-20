@@ -1,5 +1,7 @@
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
+import { Glimmer } from '../components/Glimmer'
+import { IconLock } from '../components/icons'
 import { isIos, useDisplayMode } from '../hooks/useDisplayMode'
 
 type OnboardingScreenProps = {
@@ -15,6 +17,10 @@ type OnboardingScreenProps = {
  * deguise : sans ajout a l'ecran d'accueil, WebKit efface le stockage apres sept
  * jours sans ouverture (D-001). L'expliquer honnetement, sans dramatiser, est la
  * seule facon que la personne fasse le geste en connaissance de cause.
+ *
+ * C'est le seul ecran qui montre la marque en grand. La lueur y a sa place parce
+ * qu'on arrive ici une fois, sans savoir ce qu'est le produit ; la repeter a chaque
+ * ouverture volerait ensuite la place du contenu.
  */
 export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
   const displayMode = useDisplayMode()
@@ -22,8 +28,17 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
 
   return (
     <section className="screen">
-      <h1>Lueur</h1>
-      <p>Un espace pour poser ce que tu traverses, à ton rythme.</p>
+      <div className="hero">
+        <Glimmer />
+        <h1>Lueur</h1>
+        <p className="hero__tagline">Un espace pour poser ce que tu traverses, à ton rythme.</p>
+        {/* Repondue tout de suite, parce que c'est la question qu'on se pose avant
+            d'ecrire la premiere ligne - et parce que la reponse est un argument. */}
+        <p className="hero__promise">
+          <IconLock size={14} />
+          Pas d&apos;adresse, pas de nom. Juste toi.
+        </p>
+      </div>
 
       <Card title="À lire avant de commencer">
         <p>

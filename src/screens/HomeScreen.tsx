@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
+import { Pill } from '../components/Pill'
 import { MoodPicker } from '../components/MoodPicker'
 import { ReminderNotice } from '../components/ReminderNotice'
 import { ResponseNotice } from '../components/ResponseNotice'
@@ -177,8 +178,14 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
             C&apos;est noté. Tu peux changer ta réponse jusqu&apos;à la fin de la journée.
           </p>
         )}
-        {/* Aucune mention de serie rompue : voir src/utils/streak.ts. */}
-        {streakLabel !== null && <p className="screen__hint">{streakLabel}</p>}
+        {/* Aucune mention de serie rompue : voir src/utils/streak.ts. La pastille
+            n'apparait qu'a partir de deux jours et disparait sans bruit, ce qui est
+            exactement l'inverse d'un compteur qui retombe a zero sous les yeux. */}
+        {streakLabel !== null && (
+          <p className="screen__hint">
+            <Pill tone="glow">{streakLabel}</Pill>
+          </p>
+        )}
       </Card>
 
       <Card title="Écrire">

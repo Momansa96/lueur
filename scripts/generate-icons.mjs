@@ -23,11 +23,12 @@ import { fileURLToPath } from 'node:url'
 
 const OUTPUT_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'icones')
 
-// Les memes valeurs que le theme sombre : l'icone est la version nocturne de la
-// marque, parce que c'est sur un ecran d'accueil qu'elle vit.
-const BACKGROUND = [0x14, 0x12, 0x0f]
-const GLOW = [0xf0, 0xa6, 0x4a]
-const RING = [0x6f, 0xbf, 0xb4]
+// Les memes valeurs que le theme : --lueur-background, --lueur-glow et
+// --lueur-calm. L'icone est le logo, pas une variante - une icone qui derive de la
+// charte est une icone qu'on oublie de mettre a jour.
+const BACKGROUND = [0x14, 0x16, 0x2b]
+const GLOW = [0xe8, 0xb9, 0x6a]
+const RING = [0x9b, 0x93, 0xc9]
 
 /** En fraction du cote. */
 const GLOW_RADIUS_RATIO = 0.13

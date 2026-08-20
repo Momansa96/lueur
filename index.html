@@ -8,11 +8,10 @@
 
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <!-- Deux valeurs plutot qu'une : la barre d'etat prend la couleur du fond
-         reellement affiche. Une seule valeur sombre encadrerait l'application
-         claire d'un bandeau noir, ce qui la fait paraitre encore plus austere. -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF7F1" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14120F" />
+    <!-- Une seule valeur : l'application n'a qu'un theme (D-009). La barre d'etat
+         prend le bleu de nuit du fond, sans quoi un bandeau clair couperait l'ecran
+         en deux au-dessus de la lueur. -->
+    <meta name="theme-color" content="#14162B" />
 
     <!-- iOS ignore le manifest pour l'icone d'ecran d'accueil : ce lien est obligatoire.
          Sans lui, l'ajout a l'ecran d'accueil - qui conditionne la survie du journal
