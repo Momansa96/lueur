@@ -290,6 +290,35 @@ export const MIGRATIONS: readonly Migration[] = [
         on responses (entry_id, author_id) where status <> 'bloque';
     `,
   },
+  {
+    version: 7,
+    label: 'preuve du consentement, avec sa version',
+    sql: `
+      -- La charge de la preuve du consentement incombe au responsable de
+      -- traitement (art. 7.1 RGPD, repris par la loi 2017-20) : un consentement
+      -- non enregistre n'existe pas, meme s'il a ete donne.
+      --
+      -- La version est la colonne qui compte. Sans elle, on sait qu'une personne a
+      -- accepte quelque chose, sans savoir quoi - et le jour ou les textes
+      -- changent, cette preuve ne prouve plus rien.
+      create table consents (
+        id bigserial primary key,
+        account_id uuid not null references accounts(id) on delete cascade,
+        document text not null,
+        version text not null,
+        -- D'ou vient l'acceptation : creation de compte, ou reprise apres une
+        -- nouvelle version. Deux gestes differents, deux preuves differentes.
+        origin text not null,
+        accepted_at timestamptz not null default now(),
+        -- Une version acceptee une fois l'est definitivement. Reappuyer sur le
+        -- bouton ne doit pas repousser la date : c'est la premiere acceptation qui
+        -- fait foi, et une date repoussee ferait mentir la preuve.
+        constraint consents_une_par_version unique (account_id, document, version)
+      );
+
+      create index consents_account_idx on consents (account_id, document);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

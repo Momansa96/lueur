@@ -7,6 +7,62 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-008 — Le consentement, sa version, et ce qu'il couvre
+
+**Date** : 20 août 2026 · **Statut** : retenue
+
+Le consentement est **recueilli à la création du compte**, dans la même requête, et
+enregistré avec **le document, sa version, la date et l'origine** (`consents`, migration v7).
+
+**La version est la colonne qui compte.** L'article 7.1 met la charge de la preuve sur le
+responsable de traitement : un consentement non enregistré n'existe pas, même donné. Mais
+un consentement enregistré *sans version* ne vaut guère mieux — on sait que la personne a
+accepté quelque chose, sans savoir quoi, et le jour où les textes changent, cette preuve
+ne prouve plus rien. Les textes sont donc versionnés dans le dépôt (`src/data/legal.ts`),
+ce qui permet de retrouver ce que disait la 1.0.
+
+**Une seule case pour deux documents.** Deux cases feraient croire qu'on peut accepter la
+politique de confidentialité sans les conditions, ce qui est faux : le compte n'existe pas
+sans les deux. Le serveur refuse d'ailleurs un lot partiel plutôt que de l'enregistrer à
+moitié — un compte à moitié consenti est un état qu'aucun écran ne sait rattraper. **La
+case n'est jamais précochée** : un consentement précoché n'est pas un consentement.
+
+**Dans la même requête que la création, pas dans un appel séparé.** C'est une exception
+assumée à la règle « préférer un appel séparé » (plan §9) : un appel séparé laisserait une
+fenêtre, si courte soit-elle, où le compte existe sans la preuve de l'accord qui l'a
+autorisé. Le champ reste **facultatif côté serveur**, pour qu'une application déjà
+installée qui ne l'envoie pas puisse encore créer un compte — on ne suppose pas l'ordre de
+déploiement. Un second point d'entrée (`POST /comptes/consentements`) sert la reprise :
+nouvelle version des textes, ou compte créé par une version qui n'envoyait rien.
+
+**Réappuyer ne repousse pas la date.** L'insertion est idempotente par version : c'est la
+**première** acceptation qui fait foi. Une date repoussée ferait mentir la preuve
+exactement le jour où on en aurait besoin.
+
+**18 ans.** Le cercle met des adultes en relation sans qu'aucun professionnel ne supervise
+les échanges, et le produit n'a pas les moyens d'encadrer un mineur en difficulté. Le
+journal local, lui, n'implique personne d'autre — la limite d'âge porte sur le compte et le
+cercle, pas sur l'usage hors ligne.
+
+**La preuve meurt avec le compte.** `consents` est en cascade sur `accounts` : une fois
+qu'il ne reste rien de la personne sur le serveur, il n'y a plus rien à justifier. Le
+choix inverse — garder la preuve après effacement — se défendrait juridiquement, mais
+garder une ligne rattachée à quelqu'un qui vient de tout supprimer contredit le geste qu'il
+vient de faire. **Le texte de la politique disait d'abord l'inverse du schéma** ; c'est le
+texte qui a été corrigé, dans le même commit.
+
+**Ce que la preuve ne prouve pas.** Le serveur n'a pas les textes : il enregistre la
+version qu'on lui déclare, pas ce que l'écran affichait. Un test côté application vérifie
+que la version envoyée est exactement celle qui est affichée — c'est là, et nulle part
+ailleurs, que ce lien est tenu.
+
+**Ce qui reste ouvert** : les **mentions légales** — identité de l'éditeur et adresse de
+contact — ne sont pas écrites, faute d'information. Elles ne font pas partie des documents
+consentis, précisément pour qu'un changement d'adresse ne force pas un reconsentement
+général. Elles doivent exister avant tout test avec de vraies personnes.
+
+---
+
 ## D-007 — Le garde-fou local ne transmet rien
 
 **Date** : 20 août 2026 · **Statut** : retenue

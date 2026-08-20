@@ -17,6 +17,12 @@ import {
   updateProfile,
 } from '../account'
 
+/** Ce que l'ecran envoie : les deux documents, avec leur version. */
+const ACCORD = [
+  { document: 'cgu', version: '1.0' },
+  { document: 'confidentialite', version: '1.0' },
+]
+
 function respond(status: number, body: unknown): void {
   vi.stubGlobal(
     'fetch',
@@ -38,27 +44,29 @@ afterEach(() => {
 describe('creation de compte', () => {
   it('rend le code quand le serveur en renvoie un', async () => {
     respond(201, { code: 'lueur-a1b2c3d4-un-deux-trois-quatre-cinq-six' })
-    await expect(createAccount()).resolves.toBe('lueur-a1b2c3d4-un-deux-trois-quatre-cinq-six')
+    await expect(createAccount(ACCORD)).resolves.toBe(
+      'lueur-a1b2c3d4-un-deux-trois-quatre-cinq-six'
+    )
   })
 
   it('echoue sur un 201 au corps vide plutot que d annoncer un compte', async () => {
     respond(201, undefined)
-    await expect(createAccount()).rejects.toBeInstanceOf(AccountError)
+    await expect(createAccount(ACCORD)).rejects.toBeInstanceOf(AccountError)
   })
 
   it('echoue quand le corps ne porte pas de code exploitable', async () => {
     respond(201, { code: '' })
-    await expect(createAccount()).rejects.toBeInstanceOf(AccountError)
+    await expect(createAccount(ACCORD)).rejects.toBeInstanceOf(AccountError)
   })
 
   it('echoue sur une erreur serveur', async () => {
     respond(500, { erreur: 'Creation impossible.' })
-    await expect(createAccount()).rejects.toBeInstanceOf(AccountError)
+    await expect(createAccount(ACCORD)).rejects.toBeInstanceOf(AccountError)
   })
 
   it('envoie le cookie de session', async () => {
     respond(201, { code: 'lueur-a1b2c3d4-un-deux-trois-quatre-cinq-six' })
-    await createAccount()
+    await createAccount(ACCORD)
     const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
     expect(init.credentials).toBe('same-origin')
   })
