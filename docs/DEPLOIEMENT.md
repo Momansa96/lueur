@@ -198,19 +198,63 @@ ne l'est pas.
 
 ---
 
-## État de la mise en ligne, au 19 août 2026
+## État de la mise en ligne, au 20 août 2026
 
-- **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, promue au
-  **jalon 2** le 19 août 2026.
-- **Base Neon**, région Francfort (D-002), schéma en **v2** — migrations appliquées le
-  19 août 2026.
-- **Le backend sert.** Le parcours complet du jalon 2 a été joué contre la production le
-  19 août 2026 : création de compte (`201`, cookie `HttpOnly; Secure; SameSite=Strict`),
-  session reconnue avec cookie et refusée sans, profil lu à `partage` puis passé à
-  `oreille`, valeur inventée refusée en `400` sans altérer le profil, **récupération
-  depuis un autre navigateur avec le seul code — profil compris**, code retapé en
-  majuscules avec espaces accepté, code faux refusé avec le message unique, suppression en
-  `204`, et code devenu inutilisable ensuite. Les deux comptes de test ont été supprimés.
+- **Production** : <https://lueur-seven.vercel.app/>, alimentée par `main` = `a670094`.
+  Paquet servi vérifié identique au `npm run build` local — jusqu'à l'empreinte de l'icône
+  PWA.
+- **Base Neon**, région Francfort (D-002), schéma en **v7**. Vérifié le 20 août 2026 en
+  enregistrant puis en relisant un consentement réel en ligne ; les migrations
+  s'appliquant en séquence, cette preuve vaut pour les précédentes.
+- **Le chemin du cercle a été joué contre la production** le 20 août 2026 : partage,
+  quota du jour, tag inconnu refusé, flux, filtre par thème, exclusion de ses propres
+  entrées, réponse, réponse en double refusée, réponse à sa propre entrée refusée, et
+  `reponses: []` sur une réponse encore `en_revue`. Comptes de test supprimés — **sauf un**,
+  voir ci-dessous.
+- **Deux chemins n'ont volontairement pas été testés en production** : le signal de crise
+  côté serveur et le signalement. `crisis_flags` et `reports` survivent délibérément à
+  leur cible et à la purge à 90 jours — les éprouver en ligne laisserait des lignes
+  orphelines permanentes dans la file de modération.
+
+### Trace du jalon 2, le 19 août 2026
+
+Le parcours complet du jalon 2 a été joué contre la production : création de compte
+(`201`, cookie `HttpOnly; Secure; SameSite=Strict`), session reconnue avec cookie et
+refusée sans, profil lu à `partage` puis passé à `oreille`, valeur inventée refusée en
+`400` sans altérer le profil, **récupération depuis un autre navigateur avec le seul
+code — profil compris**, code retapé en majuscules avec espaces accepté, code faux refusé
+avec le message unique, suppression en `204`, et code devenu inutilisable ensuite. Les
+deux comptes de test ont été supprimés.
+
+### Un compte de sonde à supprimer
+
+Le 20 août 2026, une sonde a créé un compte en production **sans conserver la réponse** :
+`curl -o /dev/null` sur `POST /api/comptes`. Ni cookie, ni code de récupération, donc
+aucun moyen de le supprimer par l'API. Il ne porte aucun contenu et aucun consentement.
+
+À ce stade il ne devrait exister **aucun compte légitime**. Regarder d'abord :
+
+```sql
+select id, recovery_prefix, created_at from accounts order by created_at desc limit 5;
+```
+
+puis supprimer la ligne concernée **par son identifiant**, jamais par une condition large :
+
+```sql
+delete from accounts where id = '<id>';
+```
+
+**La leçon, pour la prochaine sonde** : garder le cookie (`curl -c`) avant tout appel qui
+crée quelque chose, sans quoi on ne sait plus défaire ce qu'on vient de faire.
+
+### Le mot de passe Neon est à remplacer
+
+Il a transité par une conversation : il est **compromis**, et un secret compromis se
+remplace, il ne se surveille pas (conventions §14). La séquence est : console Neon →
+rôle → réinitialisation → mise à jour de `DATABASE_URL` sur Vercel → **redéploiement**,
+sans lequel la fonction garde l'ancienne valeur en mémoire.
+
+**Non fait au 20 août 2026.**
 
 Ce qui suit garde la trace de ce qui a coincé, parce que rien de tout ça n'était visible
 depuis un poste.

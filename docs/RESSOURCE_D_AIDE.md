@@ -61,9 +61,15 @@ la ressource permanente est listée en premier.
 - `src/utils/opening-hours.ts` — l'état d'ouverture, calculé **dans le fuseau de la
   structure** (`Africa/Porto-Novo`) et non dans celui de l'appareil. Une personne qui ouvre
   l'application depuis Paris à 21 h 30 verrait « fermé » alors qu'il est 20 h 30 à Cotonou.
-- `src/components/HelpResources.tsx` — l'affichage, partagé entre l'écran d'aide et le
-  garde-fou de crise à venir. Une seule implémentation, pour que le pire moment ne tombe
-  pas sur la version qu'on a oublié de mettre à jour.
+- `src/components/HelpResources.tsx` — l'affichage, partagé par **trois** appelants : l'écran
+  d'aide permanent, le garde-fou au moment de partager une entrée, et le même garde-fou au
+  moment de répondre à quelqu'un. Une seule implémentation, pour que le pire moment ne
+  tombe pas sur la version qu'on a oublié de mettre à jour.
+
+Le garde-fou **existe et tourne sur l'appareil** depuis le 20 août 2026 : il affiche cette
+liste sans rien envoyer au serveur (D-007), donc elle reste visible hors ligne. Le bouton
+d'appel est or plein, pleine largeur, 52 px de haut — c'est la seule action de l'écran, et
+elle est composée en tremblant.
 
 L'écran est accessible en permanence depuis les réglages, sans compte et sans passer par le
 cercle.

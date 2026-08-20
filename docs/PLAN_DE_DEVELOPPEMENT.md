@@ -11,6 +11,10 @@ le dépôt**. Les quatre actions qui ne peuvent pas être produites depuis une s
 développement de la fonctionnalité concernée. Voir « Manière de développer » dans le
 `CLAUDE.md` du projet.
 
+**Ce document dit ce qui est prévu, pas ce qui est fait.** L'état réel du dépôt est tenu
+dans le `CLAUDE.md` du projet, et à un seul endroit exprès : un état recopié dans deux
+documents est un état qui se périme dans l'un des deux.
+
 **Sommaire** — 1. Principes · 2. Socle technique · 3. Jalon 0 · 4. Jalon 1 · 5. Jalon 2 ·
 6. Jalon 3 · 7. Jalon 4 · 8. Jalon 5 · 9. Jalon 6 · 10. Ce qui reste hors périmètre
 
