@@ -7,6 +7,46 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-007 — Le garde-fou local ne transmet rien
+
+**Date** : 20 août 2026 · **Statut** : retenue
+
+Quand le filtrage repère un signal de risque **sur l'appareil**, la ressource d'aide
+s'affiche et **rien n'est envoyé** : ni le texte, ni le fait qu'un signal a été repéré.
+L'entrée reste dans le journal privé, où elle était déjà. Vaut pour le partage d'une
+entrée comme pour une réponse de soutien.
+
+**Le contrôle serveur reste l'autorité** et n'a pas bougé : ce qui lui parvient est
+réinspecté, et une entrée à risque y est écrite avec le statut `bloque` et signalée dans
+`crisis_flags`. Ce chemin sert exactement à un cas, et il est réel : **une application
+installée n'est pas mise à jour**. Le filtre d'un téléphone peut avoir des mois de retard
+sur celui du serveur, et un client modifié existe aussi.
+
+**Pourquoi ne pas envoyer.** Le texte concerné est le plus intime du produit. L'envoyer
+reviendrait à poser sur le serveur précisément ce que D-001 en a retiré — et pour quel
+gain ? La personne est anonyme : il n'existe aucun moyen de la joindre. Une relecture
+humaine ne peut rien en faire d'autre que le lire. On stockerait donc le pire moment de
+quelqu'un pour un geste qui n'aide personne.
+
+**Et pour que l'aide marche hors ligne.** Le garde-fou doit s'afficher « indépendamment du
+sort de la publication » — c'est la règle non négociable issue du §2.1 de la revue. Un
+garde-fou qui attendrait la réponse du serveur ne s'afficherait pas dans un tunnel, ni sur
+une connexion coupée, ni pendant une panne. Le faire tourner sur l'appareil est la seule
+forme qui tienne cette promesse.
+
+**Ce que ça coûte, à assumer.** La file de modération ne se remplit plus de signaux de
+crise venant de clients à jour. Le compteur `crisis_flags` **n'est donc pas une mesure de
+la détresse dans le produit**, et le lire comme telle serait une erreur : il compte les cas
+où le filtre local a laissé passer ce que le serveur a vu. Une divergence avec la lettre du
+plan §6.2, qui écrivait l'enregistrement sans distinguer les deux côtés.
+
+**Ce qui reste ouvert** : rien ne compte non plus les déclenchements côté appareil. Savoir
+à quelle fréquence le garde-fou se déclenche aurait une vraie valeur pour régler les motifs
+— mais c'est une donnée sur un état de santé, et elle demande sa propre décision, pas un
+compteur ajouté au passage.
+
+---
+
 ## D-006 — Les quinze tags d'affinité, et ce qu'ils n'ouvrent pas
 
 **Date** : 20 août 2026 · **Statut** : retenue

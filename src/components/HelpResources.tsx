@@ -5,10 +5,10 @@ import './HelpResources.css'
 /**
  * Les ressources d'aide, avec ce qui repond maintenant.
  *
- * Composant unique, deux usages : l'ecran d'aide, accessible en permanence, et le
- * garde-fou de crise qui l'affichera au moment de la soumission (jalon 4). Une
- * seule implementation, pour que le pire moment ne tombe pas sur la version qu'on
- * a oublie de mettre a jour.
+ * Composant unique, trois usages : l'ecran d'aide accessible en permanence, le
+ * garde-fou de crise au moment de partager, et le meme garde-fou au moment de
+ * repondre a quelqu'un. Une seule implementation, pour que le pire moment ne tombe
+ * pas sur la version qu'on a oublie de mettre a jour.
  *
  * L'etat d'ouverture est calcule a l'affichage et jamais mis en cache : une page
  * laissee ouverte une heure afficherait sinon une disponibilite perimee.

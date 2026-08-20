@@ -9,13 +9,15 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { AccountScreen } from './screens/AccountScreen'
 import { RecoveryScreen } from './screens/RecoveryScreen'
 import { HelpScreen } from './screens/HelpScreen'
+import { CircleScreen } from './screens/CircleScreen'
+import { ShareScreen } from './screens/ShareScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { readSettings, writeSettings } from './storage/settings'
 import { requestPersistentStorage } from './storage/persistence'
 import './App.css'
 
 /** Les reglages sont a un clic depuis n'importe quel ecran, via cette barre. */
-const NAV_ROUTES: Route[] = ['accueil', 'journal', 'humeur', 'reglages']
+const NAV_ROUTES: Route[] = ['accueil', 'journal', 'humeur', 'cercle', 'reglages']
 
 export function App() {
   const { route, navigate } = useRoute()
@@ -104,5 +106,9 @@ function renderRoute(route: Route, navigate: (route: Route) => void) {
       return <SettingsScreen navigate={navigate} />
     case 'aide':
       return <HelpScreen />
+    case 'cercle':
+      return <CircleScreen navigate={navigate} />
+    case 'partage':
+      return <ShareScreen navigate={navigate} />
   }
 }

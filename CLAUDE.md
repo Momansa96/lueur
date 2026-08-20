@@ -17,14 +17,18 @@ locale.
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-**Jalon 4 en cours, côté serveur** : la liste fermée des tags d'affinité est arrêtée
+**Jalon 4, de bout en bout** : la liste fermée des tags d'affinité est arrêtée
 (`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
-`backend/modules/circle/` porte le partage (avec le garde-fou de crise en travers du
-chemin), le flux paginé et filtré par thème, les réponses de soutien, les signalements et
-ce que chacun retrouve de ses propres partages. La purge à 90 jours existe en
+`backend/modules/circle/` porte le partage, le flux paginé et filtré par thème, les
+réponses de soutien, les signalements et ce que chacun retrouve de ses propres partages.
+Côté application, `ShareScreen` et `CircleScreen` (onglet **Cercle**), avec
+`src/services/circle.ts` pour seul point de contact réseau. La purge à 90 jours existe en
 `npm run purge`, mais **rien ne la déclenche toute seule** — voir `DEPLOIEMENT.md`.
-**Rien de tout cela n'a encore d'écran** : le J4 n'est pas livrable tant que l'application
-ne l'appelle pas.
+
+**Le garde-fou tourne sur l'appareil et n'envoie rien** (D-007) : sur un signal de risque,
+la ressource d'aide s'affiche et le texte ne quitte pas le téléphone — c'est ce qui la rend
+visible hors ligne. Le contrôle serveur reste l'autorité pour ce qui lui parvient, c'est-à-dire
+pour les applications installées dont le filtre a pris du retard.
 
 **Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
 implémentation, appelée par le client pour le retour immédiat et par le serveur comme
@@ -62,6 +66,11 @@ l'application, mais le cercle ne fonctionnera pas sans elles.
 
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».
+
+**Le paquet est passé de 70,6 à 76,9 ko compressés** avec le cercle, dont l'essentiel vient
+des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
+fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit sur
+la zone cible.
 
 Projet personnel, dépôt GitHub privé `Momansa96/lueur`. Deux branches : `develop`, où l'on
 commite directement, et `main` = production. Voir « Manière de développer ».

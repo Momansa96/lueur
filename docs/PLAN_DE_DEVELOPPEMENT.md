@@ -337,6 +337,19 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 - Quotas de partage calculés **dans le fuseau de l'utilisateur**.
 - Job de purge du contenu partagé à 90 jours. Il ne touche à rien de local.
 
+**Fait le 20 août 2026**, sauf la notification in-app, remplacée par le volet « Mes
+partages » : une notification qui apparaît au lancement dirait la même chose au même
+moment, en s'ajoutant au bandeau de rappel déjà présent sur l'accueil.
+
+Trois quotas tiennent à des index uniques partiels plutôt qu'à un comptage relu avant
+d'écrire — un partage par jour local, trois réponses par entrée, une réponse par personne.
+Le `where status <> 'bloque'` de ces index est ce qui empêche qu'une entrée bloquée coûte
+sa journée à son auteur.
+
+La purge existe (`npm run purge`) mais **n'est branchée sur aucune tâche planifiée** : une
+tâche planifiée modifie le déploiement de production, c'est une décision à prendre avant
+l'ouverture.
+
 ### Tests
 
 - Quota de partage : la deuxième tentative du même jour est refusée ; à 00 h 01 dans le
