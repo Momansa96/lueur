@@ -10,6 +10,7 @@ import { AccountScreen } from './screens/AccountScreen'
 import { RecoveryScreen } from './screens/RecoveryScreen'
 import { HelpScreen } from './screens/HelpScreen'
 import { CircleScreen } from './screens/CircleScreen'
+import { LegalScreen } from './screens/LegalScreen'
 import { ShareScreen } from './screens/ShareScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { Wordmark } from './components/Logo'
@@ -120,5 +121,7 @@ function renderRoute(route: Route, navigate: (route: Route) => void) {
       return <CircleScreen navigate={navigate} volet="partages" />
     case 'partage':
       return <ShareScreen navigate={navigate} />
+    case 'legal':
+      return <LegalScreen />
   }
 }

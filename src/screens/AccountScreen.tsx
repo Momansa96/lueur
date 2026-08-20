@@ -10,6 +10,7 @@ import {
   type ProfileType,
 } from '../services/account'
 import { readLocalAccount, writeLocalAccount } from '../storage/account'
+import { LEGAL_DOCUMENTS, consentPayload } from '../data/legal'
 import type { Route } from '../navigation/routes'
 import './AccountScreen.css'
 
@@ -57,6 +58,7 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
   const [failure, setFailure] = useState<string | null>(null)
   const [profile, setProfile] = useState<ProfileType | null>(null)
   const [profileFailure, setProfileFailure] = useState<string | null>(null)
+  const [accepted, setAccepted] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -113,7 +115,10 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
   const onCreate = useCallback(() => {
     setBusy(true)
     setFailure(null)
-    createAccount()
+    // Les versions acceptees partent avec la creation, dans la meme requete : un
+    // appel separe laisserait une fenetre ou le compte existe sans la preuve de
+    // l'accord qui l'a autorise.
+    createAccount(consentPayload())
       .then(async (created) => {
         // Le drapeau local n'est ecrit qu'une fois le code recu. Sur une reponse
         // vide, on n'a rien a montrer : dire « compte cree » serait un mensonge que
@@ -197,8 +202,43 @@ export function AccountScreen({ navigate }: AccountScreenProps) {
             <p>Ton journal et ton humeur restent sur ce téléphone dans tous les cas.</p>
           </Card>
 
+          {/* Une seule case, deux documents. Deux cases feraient croire qu'on peut
+              accepter l'un sans l'autre, ce qui n'est pas vrai : le compte n'existe
+              pas sans les deux. La case n'est jamais precochee - un consentement
+              precoche n'est pas un consentement. */}
+          <Card title="Avant de créer ton compte">
+            <p>
+              Deux textes disent ce que Lueur fait de ce que tu partages, et ce que tu peux perdre.
+              Ils sont courts, et ils sont écrits pour être lus.
+            </p>
+            <div className="screen__actions">
+              <Button variant="quiet" onClick={() => navigate('legal')} disabled={busy}>
+                Lire les deux textes
+              </Button>
+            </div>
+
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={accepted}
+                disabled={busy}
+                onChange={(event) => setAccepted(event.target.checked)}
+              />
+              <span className="consent__text">
+                J&apos;ai lu et j&apos;accepte les conditions d&apos;utilisation (version{' '}
+                {LEGAL_DOCUMENTS[0]?.version}) et la politique de confidentialité (version{' '}
+                {LEGAL_DOCUMENTS[1]?.version}). J&apos;ai 18 ans ou plus.
+              </span>
+            </label>
+
+            <p className="screen__hint">
+              Tu pourras retirer cet accord à tout moment en supprimant ton compte, depuis cet
+              écran. C&apos;est immédiat, et ça demande le même nombre de gestes.
+            </p>
+          </Card>
+
           <div className="screen__actions">
-            <Button onClick={onCreate} disabled={busy}>
+            <Button onClick={onCreate} disabled={busy || !accepted}>
               {busy ? 'Création…' : 'Créer un compte'}
             </Button>
             <Button variant="quiet" onClick={() => navigate('recuperation')} disabled={busy}>

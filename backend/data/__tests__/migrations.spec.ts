@@ -60,6 +60,7 @@ suite('contre un Postgres reel', () => {
   it('cree reellement les tables, pas seulement la ligne de version', async () => {
     expect(await tablesIn(pool, SCHEMA)).toEqual([
       'accounts',
+      'consents',
       'crisis_flags',
       'journal_entries',
       'push_subscriptions',

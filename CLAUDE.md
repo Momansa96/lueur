@@ -41,8 +41,8 @@ appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le parta
 
 Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
 `crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération), **v5**
-(tags d'affinité, jour local de partage, `responses`) et **v6** (une réponse par personne
-et par entrée). `crisis_flags` vise une entrée **ou**
+(tags d'affinité, jour local de partage, `responses`), **v6** (une réponse par personne et
+par entrée) et **v7** (`consents` : preuve du consentement, avec sa version). `crisis_flags` vise une entrée **ou**
 une réponse, et sa trace survit volontairement à la purge à 90 jours.
 
 Trois garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
@@ -62,6 +62,11 @@ signalement, et **relecture des premières réponses d'une nouvelle Oreille** �
 affichée sur l'écran de profil depuis le J2 (D-004). Une relecture ne se « marque traitée »
 pas : les deux seules sorties sont de transmettre la réponse ou de la masquer, parce
 qu'une réponse laissée en revue n'est jamais arrivée à son destinataire.
+
+**Jalon 6 commencé** : les textes légaux sont écrits et versionnés (`src/data/legal.ts`),
+le consentement est recueilli à la création du compte et enregistré avec sa version (D-008).
+Les **mentions légales manquent** — identité de l'éditeur et contact — et elles doivent
+exister avant tout test avec de vraies personnes.
 
 La base de production a été migrée jusqu'à la **v4** le 19 août 2026. Les **v5 et v6
 restent à appliquer** (`npm run migrate` sur l'URL Neon) : rien ne les lit encore depuis

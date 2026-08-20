@@ -1,7 +1,7 @@
 /**
  * Navigation.
  *
- * Ecrite a la main plutot qu'avec une bibliotheque de routage : l'application a onze
+ * Ecrite a la main plutot qu'avec une bibliotheque de routage : l'application a douze
  * ecrans, sans route imbriquee, sans parametre d'URL et sans chargement de donnees
  * par route. La taille du bundle est une metrique produit sur la zone cible
  * (connectivite intermittente, donnees mobiles payees au volume), et un routeur
@@ -24,6 +24,7 @@ export const ROUTES = [
   'cercle',
   'partages',
   'partage',
+  'legal',
 ] as const
 
 export type Route = (typeof ROUTES)[number]
@@ -42,6 +43,7 @@ export const ROUTE_TITLES: Record<Route, string> = {
   cercle: 'Cercle',
   partages: 'Mes partages',
   partage: 'Partager',
+  legal: 'Conditions et confidentialité',
 }
 
 export function isRoute(value: string): value is Route {

@@ -200,6 +200,21 @@ export function SettingsScreen({ navigate }: SettingsScreenProps) {
         </p>
       </Card>
 
+      {/* Acces permanent, et pas seulement au moment de s'inscrire : quelqu'un qui
+          veut relire ce qu'il a accepte ne doit pas avoir a supprimer son compte
+          pour le retrouver. */}
+      <Card title="Conditions et confidentialité">
+        <p>
+          Ce que Lueur fait de ce que tu partages, ce qu&apos;elle ne fait pas, et ce que tu peux
+          perdre si tu changes de téléphone.
+        </p>
+        <div className="screen__actions">
+          <Button variant="quiet" onClick={() => navigate('legal')}>
+            Lire les textes
+          </Button>
+        </div>
+      </Card>
+
       <Card tone="warning" title="Tout supprimer">
         <p>
           Supprime les check-ins, le journal et les réglages de ce téléphone. Il n&apos;existe

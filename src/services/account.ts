@@ -38,14 +38,29 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
   })
 }
 
+export type Consent = { readonly document: string; readonly version: string }
+
+export type ConsentRecord = Consent & {
+  readonly acceptedAt: string
+  readonly origin: string
+}
+
 /**
  * Cree un compte et retourne le code de recuperation.
  *
  * Le code n'est rendu qu'ici, une seule fois, et n'est plus jamais relisible : il
  * n'est stocke qu'en hache cote serveur.
+ *
+ * Les consentements partent **dans la meme requete** que la creation. Un appel
+ * separe laisserait une fenetre, si courte soit-elle, ou un compte existe sans
+ * preuve de l'accord qui l'a autorise - et c'est precisement ce que l'article 7.1
+ * demande de ne pas avoir.
  */
-export async function createAccount(): Promise<string> {
-  const response = await call('/comptes', { method: 'POST' })
+export async function createAccount(consentements: readonly Consent[]): Promise<string> {
+  const response = await call('/comptes', {
+    method: 'POST',
+    body: JSON.stringify({ consentements }),
+  })
   if (!response.ok) throw new AccountError('Creation impossible')
 
   const body: unknown = await response.json().catch(() => null)
@@ -108,4 +123,28 @@ export async function updateProfile(profil: ProfileType): Promise<ProfileType> {
 export async function deleteAccount(): Promise<void> {
   const response = await call('/comptes', { method: 'DELETE' })
   if (!response.ok) throw new AccountError('Suppression impossible')
+}
+
+/** Ce que le serveur a enregistre comme preuve, rendu a la personne concernee. */
+export async function readConsents(): Promise<ConsentRecord[]> {
+  const response = await call('/comptes/consentements')
+  if (!response.ok) throw new AccountError('Lecture impossible')
+  const body: unknown = await response.json().catch(() => null)
+  const consentements = (body as { consentements?: unknown } | null)?.consentements
+  if (!Array.isArray(consentements)) throw new AccountError('Reponse du serveur illisible')
+  return consentements as ConsentRecord[]
+}
+
+/**
+ * Enregistre un accord sur un compte deja cree.
+ *
+ * Sert la reprise : le jour ou une version change, on redemande l'accord sans
+ * recreer de compte.
+ */
+export async function recordConsents(consentements: readonly Consent[]): Promise<void> {
+  const response = await call('/comptes/consentements', {
+    method: 'POST',
+    body: JSON.stringify({ consentements }),
+  })
+  if (!response.ok) throw new AccountError('Enregistrement impossible')
 }

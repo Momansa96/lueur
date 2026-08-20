@@ -18,6 +18,7 @@ import {
   updateProfile,
 } from './accounts.service.js'
 import { parseProfileType } from './profile.js'
+import { coversAllDocuments, parseConsents, readConsents, recordConsents } from './consents.js'
 import { SESSION_COOKIE, readCookie, setSessionCookie } from './session-cookie.js'
 
 export { SESSION_COOKIE }
@@ -46,9 +47,26 @@ export function accountsRouter(options: AccountsOptions): Router {
     return token === null ? null : findSession(options.pool, token)
   }
 
-  router.post('/comptes', (_request, response) => {
+  router.post('/comptes', (request, response) => {
     void (async () => {
+      // Champ optionnel, et volontairement : une application deja installee ne
+      // l'envoie pas, et la rejeter casserait la creation de compte pour elle (§9
+      // du plan). Le client a jour l'envoie toujours ; le serveur enregistre ce
+      // qu'il recoit. Un compte sans preuve est un compte qu'on redemandera.
+      const demandes = (request.body as Record<string, unknown> | undefined)?.['consentements']
+      const consentements = demandes === undefined ? null : parseConsents(demandes)
+      if (
+        demandes !== undefined &&
+        (consentements === null || !coversAllDocuments(consentements))
+      ) {
+        response.status(400).json({ erreur: 'Consentement incomplet.' })
+        return
+      }
+
       const { code, session } = await createAccount(options.pool, options.words)
+      if (consentements !== null) {
+        await recordConsents(options.pool, session.accountId, consentements, 'inscription')
+      }
       setSessionCookie(response, session.token, options.secureCookies)
       // Le code n'est rendu qu'ici, une seule fois. Il n'est ni relisible ni
       // renvoyable : le stocker en clair reviendrait a supprimer le hachage.
@@ -124,6 +142,43 @@ export function accountsRouter(options: AccountsOptions): Router {
       response.clearCookie(SESSION_COOKIE, { path: '/' })
       response.status(204).end()
     })().catch(() => response.status(500).json({ erreur: 'Suppression impossible.' }))
+  })
+
+  router.get('/comptes/consentements', (request, response) => {
+    void (async () => {
+      const accountId = await currentAccount(request)
+      if (accountId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+      // Rendre la preuve a la personne qu'elle concerne : sans cela, elle ne peut
+      // pas verifier a quoi elle a consenti, ce qui vide le consentement de son sens.
+      response.status(200).json({ consentements: await readConsents(options.pool, accountId) })
+    })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
+  })
+
+  router.post('/comptes/consentements', (request, response) => {
+    void (async () => {
+      const consentements = parseConsents(
+        (request.body as Record<string, unknown> | undefined)?.['consentements']
+      )
+      if (consentements === null || !coversAllDocuments(consentements)) {
+        response.status(400).json({ erreur: 'Consentement incomplet.' })
+        return
+      }
+
+      const accountId = await currentAccount(request)
+      if (accountId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+
+      // Appel separe, pour la reprise : le jour ou une version change, on redemande
+      // l'accord sans recreer de compte. C'est aussi ce qui permet de rattraper un
+      // compte cree par une version de l'application qui n'envoyait rien.
+      await recordConsents(options.pool, accountId, consentements, 'mise-a-jour')
+      response.status(200).json({ consentements: await readConsents(options.pool, accountId) })
+    })().catch(() => response.status(500).json({ erreur: 'Enregistrement impossible.' }))
   })
 
   return router
