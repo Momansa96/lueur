@@ -80,7 +80,7 @@ commite directement, et `main` = production. Voir « Manière de développer ».
 
 ## Hiérarchie des documents
 
-Cinq documents dans `docs/`, et le cahier des charges, **absent du dépôt** :
+Six documents dans `docs/`, et le cahier des charges, **absent du dépôt** :
 
 | Document | Rôle |
 |---|---|
@@ -89,6 +89,7 @@ Cinq documents dans `docs/`, et le cahier des charges, **absent du dépôt** :
 | `PLAN_DE_DEVELOPPEMENT.md` | Découpage en jalons 0 à 6 et socle technique |
 | `DEPLOIEMENT.md` | Mise en ligne Vercel et création du projet Neon |
 | `RESSOURCE_D_AIDE.md` | Provenance et vérification des numéros affichés. **Un numéro n'entre dans l'app qu'après y être consigné.** |
+| `CHARTE_GRAPHIQUE.md` | Couleurs, marque, typographie, et ce qui ne changera pas |
 
 Le **cahier des charges v1.0** n'est pas versionné ici. Les renvois de la forme « §7.5 »
 dans les documents pointent vers lui : ils ne sont donc pas vérifiables depuis le dépôt.

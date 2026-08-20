@@ -7,7 +7,12 @@
     <meta name="description" content="Un espace pour poser ce que tu traverses." />
 
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#1B1F27" />
+
+    <!-- Deux valeurs plutot qu'une : la barre d'etat prend la couleur du fond
+         reellement affiche. Une seule valeur sombre encadrerait l'application
+         claire d'un bandeau noir, ce qui la fait paraitre encore plus austere. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF7F1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14120F" />
 
     <!-- iOS ignore le manifest pour l'icone d'ecran d'accueil : ce lien est obligatoire.
          Sans lui, l'ajout a l'ecran d'accueil - qui conditionne la survie du journal

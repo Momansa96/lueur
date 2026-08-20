@@ -1,9 +1,19 @@
+/*
+ * La carte.
+ *
+ * Elle etait blanche sur un fond gris : deux valeurs proches, donc un ecran plat.
+ * Sur le sable chaud, le blanc redevient une surface qui avance, et une ombre tres
+ * basse suffit a la detacher - aucune elevation spectaculaire, on empile des
+ * pensees, pas des cartes de jeu.
+ */
+
 .card {
   background: var(--lueur-surface);
   border: 1px solid var(--lueur-border);
   border-radius: var(--lueur-radius);
+  box-shadow: var(--lueur-shadow);
   padding: var(--lueur-gap);
-  margin-bottom: var(--lueur-gap);
+  margin-bottom: 12px;
 }
 
 .card--warning {
@@ -12,8 +22,29 @@
   color: var(--lueur-warning-text);
 }
 
+/*
+ * Le titre porte un point ambre : c'est la marque, repetee a l'echelle du detail.
+ * Un simple carre de couleur donne a chaque carte un debut visible, ce que le
+ * gras seul ne faisait pas.
+ */
 .card__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   color: inherit;
+}
+
+.card__title::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lueur-glow);
+}
+
+.card--warning .card__title::before {
+  background: var(--lueur-warning-text);
 }
 
 .card p:last-child {
