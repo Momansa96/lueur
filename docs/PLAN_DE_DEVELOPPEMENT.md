@@ -308,7 +308,10 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
   vers le serveur, avec confirmation de ce qui part. Le journal local reste la source.
 - Tags d'affinité, liste fermée d'une quinzaine d'entrées, arrêtée avant d'être codée :
   des états, jamais des situations, un tag trop précis étant identifiant dans une petite
-  communauté.
+  communauté. **Fait le 20 août 2026** — quinze tags dans `shared/affinity-tags.ts`, un à
+  trois par entrée, validés côté serveur comme côté client (D-006). Ce que la liste
+  n'ouvre pas — détresse aiguë, violences subies, données sensibles — est gardé par un
+  test.
 - Flux du cercle, filtré par tags. **Pas de scroll infini** : pagination explicite,
   volumes courts.
 - Réponses de soutien, **quota par entrée reçue (2 ou 3), pas par Oreille émettrice**.

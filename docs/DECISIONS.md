@@ -7,6 +7,55 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-006 — Les quinze tags d'affinité, et ce qu'ils n'ouvrent pas
+
+**Date** : 20 août 2026 · **Statut** : retenue
+
+Le cercle se filtre par une **liste fermée de quinze tags**, sans texte libre, écrite dans
+`shared/affinity-tags.ts`. Une entrée partagée en porte **un à trois**.
+
+Isolement · Fatigue · Sommeil difficile · Anxiété · Tristesse · Colère · Charge mentale ·
+Confiance en soi · Perte de sens · Honte · Deuil · Pression familiale · Souci d'argent ·
+Peur de l'avenir · Besoin d'être écouté.
+
+**Des états, jamais des situations.** « Isolement » décrit ce qu'on ressent et peut être
+vrai de milliers de personnes ; « violences à la maison » décrit un fait, et dans une
+communauté de quelques centaines il désigne quelqu'un. La règle du cahier des charges
+n'est pas une préférence de style : c'est ce qui rend le tag non identifiant. Le texte
+libre est exclu pour la même raison, et définitivement.
+
+**Trois thèmes sont écartés volontairement**, et le module comme un test les gardent :
+
+- **Les idées suicidaires ne sont pas un tag.** C'est le garde-fou de crise, avec la
+  ressource d'aide à l'écran. En faire un filtre de lecture reviendrait à ranger la
+  détresse aiguë dans un rayon qu'on parcourt — et à laisser une Oreille non formée
+  choisir de s'y rendre.
+- **Les violences subies ne sont pas un tag.** Un tag rend le sujet cherchable ; la
+  personne qui le porte devient repérable par ceux-là mêmes qu'elle fuit.
+- **Ni santé, ni orientation, ni religion, ni appartenance.** Ce sont des données
+  sensibles au sens de l'article 394 du Code du numérique. D-001 a vidé le serveur de ces
+  données ; les y remettre par la porte du tag annulerait la décision, sur un champ
+  structuré et requêtable, donc pire que du texte libre.
+
+**Un à trois tags par entrée.** Zéro tag met l'entrée dans l'angle mort : elle n'apparaît
+dans aucun filtre, c'est-à-dire exactement le contenu sans réponse que le produit cherche
+à éviter. Au-delà de trois, tout le monde coche tout, le filtre ne filtre plus, et les
+Oreilles retrouvent le mur indifférencié que les tags devaient supprimer.
+
+**Les identifiants sont un format persisté**, comme les valeurs de profil (D-004) : ils
+partent en base et reviennent dans des entrées écrites il y a des mois. On en ajoute par
+migration, on n'en renomme aucun, et on ne retire pas un tag encore porté. Ils sont écrits
+sans accent ni majuscule — ils voyagent dans des URL de filtre et des scripts de reprise,
+où un accent se recopie mal.
+
+**Ce qui reste ouvert** : la liste est écrite en français métropolitain courant. « Charge
+mentale » et « Perte de sens » sont des formulations lettrées, et rien ne prouve qu'elles
+parlent au public visé. Elles se relisent avec les mêmes locuteurs que les motifs de
+risque en fon et en yoruba (plan §6.1), avant l'ouverture. Un tag que personne ne
+comprend est un tag que personne ne coche.
+
+---
+
 ## D-005 — La règle de saturation de la modération, écrite à froid
 
 **Date** : 19 août 2026 · **Statut** : retenue
