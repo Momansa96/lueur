@@ -17,8 +17,12 @@ locale.
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-**Jalon 4 commencé** : la liste fermée des tags d'affinité est arrêtée
+**Jalon 4 en cours, côté serveur** : la liste fermée des tags d'affinité est arrêtée
 (`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
+`backend/modules/circle/` porte le partage (avec le garde-fou de crise en travers du
+chemin), le flux paginé et filtré par thème, les réponses de soutien et ce que chacun
+retrouve de ses propres partages. **Rien de tout cela n'a encore d'écran** : le J4 n'est
+pas livrable tant que l'application ne l'appelle pas.
 
 **Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
 implémentation, appelée par le client pour le retour immédiat et par le serveur comme
@@ -27,15 +31,16 @@ appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le parta
 (J4). Le journal privé n'est jamais inspecté (D-001).
 
 Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
-`crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération) et **v5**
-(tags d'affinité, jour local de partage, `responses`). `crisis_flags` vise une entrée **ou**
+`crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération), **v5**
+(tags d'affinité, jour local de partage, `responses`) et **v6** (une réponse par personne
+et par entrée). `crisis_flags` vise une entrée **ou**
 une réponse, et sa trace survit volontairement à la purge à 90 jours.
 
-Deux garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
-moment d'écrire : un partage par jour local et par personne, trois réponses par entrée. Le
-`where status <> 'bloque'` des deux index n'est pas un détail — c'est ce qui empêche qu'une
-entrée bloquée coûte sa journée à son auteur, et que trois réponses inacceptables ferment
-une entrée à toute réponse utile.
+Trois garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
+moment d'écrire : un partage par jour local et par personne, trois réponses par entrée, une
+réponse par personne et par entrée. Le `where status <> 'bloque'` de ces index n'est pas un
+détail — c'est ce qui empêche qu'une entrée bloquée coûte sa journée à son auteur, et que
+des réponses inacceptables ferment une entrée à toute réponse utile.
 
 **L'outil de modération existe** : `backend/modules/moderation/`, rendu par le serveur à
 `/api/moderation`, sans une ligne de JavaScript ni un octet ajouté au paquet de
@@ -43,9 +48,15 @@ l'application. L'accès tient au rôle `moderation` sur le compte — voir `DEPL
 pour le poser. La règle de saturation est écrite (D-005) et l'outil affiche l'état de la
 file au regard d'elle.
 
-La base de production a été migrée jusqu'à la **v4** le 19 août 2026. La **v5 reste à
-appliquer** (`npm run migrate` sur l'URL Neon) : rien ne la lit encore depuis l'application,
-mais le cercle ne fonctionnera pas sans elle.
+La file mélange **trois** origines dans le même ordre d'ancienneté : signal de crise,
+signalement, et **relecture des premières réponses d'une nouvelle Oreille** — la promesse
+affichée sur l'écran de profil depuis le J2 (D-004). Une relecture ne se « marque traitée »
+pas : les deux seules sorties sont de transmettre la réponse ou de la masquer, parce
+qu'une réponse laissée en revue n'est jamais arrivée à son destinataire.
+
+La base de production a été migrée jusqu'à la **v4** le 19 août 2026. Les **v5 et v6
+restent à appliquer** (`npm run migrate` sur l'URL Neon) : rien ne les lit encore depuis
+l'application, mais le cercle ne fonctionnera pas sans elles.
 
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».

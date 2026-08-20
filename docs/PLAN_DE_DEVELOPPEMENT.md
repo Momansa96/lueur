@@ -264,6 +264,17 @@ l'outil de modération.
 - `reports` avec unicité sur (signaleur, cible).
 - Table des abonnements push créée dès maintenant, même si le push est hors MVP.
 
+**Complété le 20 août 2026** : le garde-fou existe et il est appelé — c'est le partage au
+cercle qui l'appelle. Une entrée à risque n'est pas publiée, elle est écrite avec le statut
+`bloque` et signalée dans la même instruction ; le client, lui, a déjà affiché la ressource
+d'aide avant l'appel, donc sans dépendre du réseau. Une réponse de soutien passe le même
+contrôle : `crisis_flags` sait viser une réponse depuis la v3, et une Oreille peut aller mal.
+
+**Un écart assumé avec le §6.3 ci-dessous** : une entrée bloquée pour *coordonnées* n'est
+pas écrite du tout et n'entre donc pas dans l'outil de modération. Un numéro se corrige en
+deux secondes par la personne elle-même ; faire entrer chaque numéro dans la file humaine
+noierait celle qui doit rester courte pour que le seuil de saturation garde un sens (D-005).
+
 ### 6.4 Outil de modération
 
 Minimal mais réel, sinon la modération n'existe pas :

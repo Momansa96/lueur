@@ -279,17 +279,51 @@ suite('contre un Postgres reel', () => {
       [auteur]
     )
     const cible = entree.rows[0]?.id as string
+    // Des Oreilles differentes : depuis la v6, la meme personne ne prend pas deux
+    // places sur la meme entree.
+    const oreilles = [
+      await compte(pool, 'beef1001'),
+      await compte(pool, 'beef1002'),
+      await compte(pool, 'beef1003'),
+    ]
+    const repondre = (oreille: number, slot: number) =>
+      pool.query(
+        `insert into responses (entry_id, author_id, body, slot) values ($1, $2, 'soutien', $3)`,
+        [cible, oreilles[oreille], slot]
+      )
+
+    await expect(repondre(0, 1)).resolves.toBeTruthy()
+    await expect(repondre(1, 1)).rejects.toThrow()
+    await expect(repondre(1, 2)).resolves.toBeTruthy()
+    // Au-dela de trois, il n'y a plus de place a prendre.
+    await expect(repondre(2, 4)).rejects.toThrow()
+  })
+
+  it('n accepte qu une reponse par personne et par entree', async () => {
+    // Le quota de trois places dit combien de reponses une entree recoit, pas
+    // combien de personnes elle entend. Sans cette contrainte, une seule Oreille
+    // prend les trois places et l'entree n'a plus qu'une voix.
+    const auteur = await compte(pool, 'beef1004')
+    const oreille = await compte(pool, 'beef1005')
+    const entree = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, 'texte', '2026-08-20') returning id`,
+      [auteur]
+    )
+    const cible = entree.rows[0]?.id as string
     const repondre = (slot: number) =>
       pool.query(
         `insert into responses (entry_id, author_id, body, slot) values ($1, $2, 'soutien', $3)`,
-        [cible, auteur, slot]
+        [cible, oreille, slot]
       )
 
     await expect(repondre(1)).resolves.toBeTruthy()
-    await expect(repondre(1)).rejects.toThrow()
-    await expect(repondre(2)).resolves.toBeTruthy()
-    // Au-dela de trois, il n'y a plus de place a prendre.
-    await expect(repondre(4)).rejects.toThrow()
+    await expect(repondre(2)).rejects.toThrow()
+
+    // Une reponse bloquee libere la place et cesse d'interdire a son auteur de
+    // repondre autrement.
+    await pool.query("update responses set status = 'bloque' where entry_id = $1", [cible])
+    await expect(repondre(1)).resolves.toBeTruthy()
   })
 
   it('libere la place d une reponse bloquee', async () => {

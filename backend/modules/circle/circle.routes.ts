@@ -10,11 +10,13 @@
 import { Router, type Request } from 'express'
 import type { Pool } from 'pg'
 import { isAffinityTag, parseAffinityTags } from '../../../shared/affinity-tags.js'
-import { SHARED_BODY_MAX_LENGTH } from '../../../shared/circle.js'
+import { RESPONSE_MAX_LENGTH, SHARED_BODY_MAX_LENGTH } from '../../../shared/circle.js'
 import { findSession } from '../accounts/accounts.service.js'
 import { SESSION_COOKIE, readCookie } from '../accounts/session-cookie.js'
-import { readFeed, shareEntry } from './circle.service.js'
+import { readFeed, readMyEntries, respondToEntry, shareEntry } from './circle.service.js'
 import { parseSharedDay } from './shared-day.js'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type CircleOptions = {
   readonly pool: Pool
@@ -126,6 +128,85 @@ export function circleRouter(options: CircleOptions): Router {
       }
 
       response.status(200).json(await readFeed(options.pool, { readerId, tags: themes, page }))
+    })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
+  })
+
+  router.post('/cercle/entrees/:id/reponses', (request, response) => {
+    void (async () => {
+      const entryId = request.params['id'] ?? ''
+      if (!UUID.test(entryId)) {
+        // Un identifiant qui n'est pas un UUID ferait echouer la requete cote base
+        // et sortirait en 500, alors que c'est simplement une entree qui n'existe
+        // pas.
+        response.status(404).json({ erreur: 'Cette entree n existe plus.' })
+        return
+      }
+
+      const corps = (request.body ?? {}) as Record<string, unknown>
+      const texte = typeof corps['texte'] === 'string' ? corps['texte'].trim() : ''
+      if (texte.length === 0) {
+        response.status(400).json({ erreur: 'Il n y a rien a envoyer.' })
+        return
+      }
+      if (texte.length > RESPONSE_MAX_LENGTH) {
+        response.status(400).json({ erreur: `Ta reponse depasse ${RESPONSE_MAX_LENGTH} signes.` })
+        return
+      }
+
+      const authorId = await currentAccount(request)
+      if (authorId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+
+      const resultat = await respondToEntry(options.pool, { entryId, authorId, body: texte })
+      switch (resultat.decision) {
+        case 'publiee':
+          response.status(201).json({ decision: 'publiee' })
+          return
+        case 'en_revue':
+          // Dit tel quel a la personne : la promesse de relecture est affichee sur
+          // l'ecran de profil depuis le jalon 2, la taire ici la ferait mentir.
+          response.status(201).json({
+            decision: 'en_revue',
+            message: 'Tes premieres reponses sont relues avant d etre transmises.',
+          })
+          return
+        case 'crise':
+          response.status(200).json({ decision: 'crise' })
+          return
+        case 'bloque':
+          response.status(200).json({ decision: 'bloque', coordonnees: resultat.contacts })
+          return
+        case 'introuvable':
+          response.status(404).json({ erreur: 'Cette entree n est plus la.' })
+          return
+        case 'sienne':
+          response.status(403).json({ erreur: 'C est ta propre entree.' })
+          return
+        case 'complet':
+          response.status(409).json({
+            decision: 'complet',
+            erreur: 'Cette entree a deja recu toutes ses reponses.',
+          })
+          return
+        case 'deja':
+          response
+            .status(409)
+            .json({ decision: 'deja', erreur: 'Tu as deja repondu a cette entree.' })
+          return
+      }
+    })().catch(() => response.status(500).json({ erreur: 'Envoi impossible.' }))
+  })
+
+  router.get('/cercle/mes-entrees', (request, response) => {
+    void (async () => {
+      const authorId = await currentAccount(request)
+      if (authorId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+      response.status(200).json({ entrees: await readMyEntries(options.pool, authorId) })
     })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
   })
 

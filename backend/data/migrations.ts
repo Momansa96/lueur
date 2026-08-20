@@ -271,6 +271,25 @@ export const MIGRATIONS: readonly Migration[] = [
       create index responses_author_idx on responses (author_id, status);
     `,
   },
+  {
+    version: 6,
+    label: 'une reponse par personne et par entree',
+    sql: `
+      -- Le quota de trois places dit combien de reponses une entree recoit, pas
+      -- combien de personnes differentes elle entend. Sans cette contrainte, une
+      -- seule Oreille peut prendre les trois places, et l'entree n'a plus qu'une
+      -- voix - alors que la promesse du cercle est d'en avoir plusieurs.
+      --
+      -- Elle rend aussi le double-appui inoffensif, ce qu'une verification en code
+      -- ne fait pas : deux soumissions simultanees liraient toutes les deux
+      -- l'absence de reponse anterieure et passeraient.
+      --
+      -- Partielle comme les autres : une reponse bloquee libere la place, et ne
+      -- doit donc pas continuer a interdire a son auteur de repondre autrement.
+      create unique index responses_une_par_personne_idx
+        on responses (entry_id, author_id) where status <> 'bloque';
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.reduce(

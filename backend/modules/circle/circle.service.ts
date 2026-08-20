@@ -204,3 +204,196 @@ export async function readFeed(pool: Pool, query: FeedQuery): Promise<FeedPage> 
     suite: result.rows.length > FEED_PAGE_SIZE,
   }
 }
+
+/**
+ * Reponses relues avant d'etre visibles, pour chaque nouvelle Oreille.
+ *
+ * Ce n'est pas une option : la promesse est **deja affichee** sur l'ecran de
+ * profil livre au jalon 2 (D-004). Ouvrir le cercle sans elle ferait mentir cet
+ * ecran a des gens qui s'y sont fies.
+ *
+ * Le compteur ne s'incremente qu'a la publication, jamais a l'envoi : trois
+ * reponses ecrites d'affilee ne dispensent de rien tant que personne ne les a
+ * relues, sinon il suffirait d'ecrire vite pour passer.
+ */
+export const FIRST_RESPONSES_REVIEWED = 3
+
+export type RespondRequest = {
+  readonly entryId: string
+  readonly authorId: string
+  readonly body: string
+}
+
+/**
+ * Ce qu'il advient d'une reponse de soutien.
+ *
+ * - `publiee` : visible par la personne qui a partage.
+ * - `en_revue` : ecrite, invisible tant qu'une personne ne l'a pas relue. C'est
+ *   le cas des premieres reponses d'une nouvelle Oreille.
+ * - `crise` : la reponse elle-meme porte un signal de risque. **La ressource
+ *   d'aide s'affiche a celui qui l'a ecrite** — une Oreille peut aller mal, et
+ *   c'est precisement ce que `crisis_flags` sait viser depuis la v3.
+ * - `bloque` : des coordonnees.
+ * - `introuvable` : l'entree n'existe pas, ou n'est pas publiee.
+ * - `sienne` : on ne repond pas a sa propre entree.
+ * - `complet` : les trois places sont prises.
+ * - `deja` : cette personne a deja repondu a cette entree.
+ */
+export type RespondResult =
+  | { readonly decision: 'publiee'; readonly id: string }
+  | { readonly decision: 'en_revue'; readonly id: string }
+  | { readonly decision: 'crise' }
+  | { readonly decision: 'bloque'; readonly contacts: readonly string[] }
+  | { readonly decision: 'introuvable' }
+  | { readonly decision: 'sienne' }
+  | { readonly decision: 'complet' }
+  | { readonly decision: 'deja' }
+
+function uniqueViolation(cause: unknown, index: string): boolean {
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    (cause as { code?: unknown }).code === '23505' &&
+    String((cause as { constraint?: unknown }).constraint ?? '').includes(index)
+  )
+}
+
+/**
+ * Prend une place libre parmi les trois, ou n'ecrit rien.
+ *
+ * La place est choisie par la base dans l'instruction qui ecrit, pas relue avant :
+ * deux Oreilles simultanees liraient le meme comptage et prendraient la meme
+ * place. Ici, la seconde tombe sur l'index unique — d'ou un seul reessai, le temps
+ * qu'elle recalcule sur l'etat reel.
+ */
+async function insertResponse(
+  pool: Pool,
+  demande: RespondRequest,
+  status: 'publie' | 'en_revue' | 'bloque'
+): Promise<{ id: string } | 'complet' | 'deja'> {
+  for (let essai = 0; essai < 2; essai += 1) {
+    try {
+      const written = await pool.query<{ id: string }>(
+        `insert into responses (entry_id, author_id, body, slot, status)
+         select $1, $2, $3, place, $4
+         from generate_series(1, 3) as place
+         where place not in (
+           select slot from responses where entry_id = $1 and status <> 'bloque'
+         )
+         order by place
+         limit 1
+         returning id`,
+        [demande.entryId, demande.authorId, demande.body, status]
+      )
+      if (written.rowCount === 0) return 'complet'
+      return { id: written.rows[0]?.id as string }
+    } catch (cause) {
+      if (uniqueViolation(cause, 'une_par_personne')) return 'deja'
+      if (!uniqueViolation(cause, 'slot')) throw cause
+    }
+  }
+  return 'complet'
+}
+
+export async function respondToEntry(pool: Pool, demande: RespondRequest): Promise<RespondResult> {
+  const entree = await pool.query<{ author_id: string }>(
+    "select author_id from journal_entries where id = $1 and status = 'publie'",
+    [demande.entryId]
+  )
+  if (entree.rowCount === 0) return { decision: 'introuvable' }
+  if (entree.rows[0]?.author_id === demande.authorId) return { decision: 'sienne' }
+
+  const verdict = inspectContent(demande.body)
+
+  if (verdict.decision === 'bloque') {
+    return { decision: 'bloque', contacts: verdict.contacts.map((contact) => contact.kind) }
+  }
+
+  if (verdict.decision === 'crise') {
+    // La reponse est ecrite bloquee et signalee : elle ne parvient pas a la
+    // personne qui a partage - lui adresser une detresse serait le contraire du
+    // soutien - mais la moderation doit voir passer le signal, et celui qui l'a
+    // ecrite a deja la ressource d'aide a l'ecran.
+    const posee = await insertResponse(pool, demande, 'bloque')
+    if (posee === 'complet' || posee === 'deja') {
+      // Le texte n'a pas trouve de place, mais le signal ne se perd pas pour
+      // autant : il vise l'entree, faute de reponse a viser.
+      await pool.query(
+        `insert into crisis_flags (target_kind, target_id, signals)
+         values ('entree', $1, $2::text[])`,
+        [demande.entryId, verdict.risks.map((risk) => risk.id)]
+      )
+      return { decision: 'crise' }
+    }
+    await pool.query(
+      `insert into crisis_flags (target_kind, target_id, signals)
+       values ('reponse', $1, $2::text[])`,
+      [posee.id, verdict.risks.map((risk) => risk.id)]
+    )
+    return { decision: 'crise' }
+  }
+
+  const publiees = await pool.query<{ n: string }>(
+    "select count(*) as n from responses where author_id = $1 and status = 'publie'",
+    [demande.authorId]
+  )
+  const relue = Number(publiees.rows[0]?.n ?? 0) < FIRST_RESPONSES_REVIEWED
+
+  const posee = await insertResponse(pool, demande, relue ? 'en_revue' : 'publie')
+  if (posee === 'complet') return { decision: 'complet' }
+  if (posee === 'deja') return { decision: 'deja' }
+  return { decision: relue ? 'en_revue' : 'publiee', id: posee.id }
+}
+
+export type MyEntry = {
+  readonly id: string
+  readonly texte: string
+  readonly tags: readonly string[]
+  readonly partageeLe: string
+  readonly reponses: readonly { readonly texte: string; readonly recueLe: string }[]
+}
+
+/**
+ * Ce que quelqu'un retrouve de ses propres partages, et les reponses recues.
+ *
+ * Seules les reponses publiees remontent : une reponse en attente de relecture
+ * n'est pas encore une reponse, et une reponse bloquee ne doit jamais arriver a
+ * quelqu'un qui a partage quelque chose de difficile.
+ *
+ * Les entrees bloquees par le garde-fou ne remontent pas non plus. Elles sont
+ * restees dans le journal prive de la personne, cote appareil : les lui remontrer
+ * ici, sous une etiquette de refus, serait exactement le rejet que le produit
+ * s'interdit.
+ */
+export async function readMyEntries(pool: Pool, authorId: string): Promise<MyEntry[]> {
+  const result = await pool.query<{
+    id: string
+    body: string
+    tags: string[]
+    shared_at: Date
+    reponses: { texte: string; recueLe: string }[] | null
+  }>(
+    `select e.id, e.body, e.tags, e.shared_at,
+            coalesce(
+              jsonb_agg(
+                jsonb_build_object('texte', r.body, 'recueLe', r.created_at)
+                order by r.created_at
+              ) filter (where r.id is not null),
+              '[]'::jsonb
+            ) as reponses
+     from journal_entries e
+     left join responses r on r.entry_id = e.id and r.status = 'publie'
+     where e.author_id = $1 and e.status = 'publie'
+     group by e.id
+     order by e.shared_at desc`,
+    [authorId]
+  )
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    texte: row.body,
+    tags: row.tags,
+    partageeLe: row.shared_at.toISOString(),
+    reponses: row.reponses ?? [],
+  }))
+}

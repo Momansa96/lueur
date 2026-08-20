@@ -27,3 +27,12 @@ export const SHARED_BODY_MAX_LENGTH = 4000
  * en base, pas par un comptage relu au moment d'ecrire.
  */
 export const MAX_RESPONSES_PER_ENTRY = 3
+
+/**
+ * Longueur maximale d'une reponse de soutien.
+ *
+ * Bien plus courte que l'entree, et volontairement : on repond a quelqu'un, on ne
+ * lui ecrit pas une lettre. Une reponse longue derive vers le conseil et le recit
+ * de soi, alors que ce qui aide est d'etre lu et de le savoir.
+ */
+export const RESPONSE_MAX_LENGTH = 1000
