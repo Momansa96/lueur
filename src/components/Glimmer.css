@@ -1,0 +1,40 @@
+.glimmer {
+  flex: none;
+  border-radius: 50%;
+  /* Centre decale : une source vue de trois quarts, pas un spot de projecteur. */
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--lueur-glow) 0%,
+    rgb(232 185 106 / 15%) 55%,
+    transparent 75%
+  );
+  animation: glimmer-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes glimmer-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+/*
+ * Au repos, la lueur reste allumee.
+ *
+ * La regle globale de theme.css ecrase la duree, ce qui figerait le dessin sur une
+ * image quelconque du cycle. Ici on choisit laquelle : la pleine lumiere. Une
+ * lueur a moitie eteinte serait un bug, pas un reglage respecte.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .glimmer {
+    animation: none;
+    transform: scale(1);
+    opacity: 1;
+  }
+}

@@ -1,10 +1,10 @@
 /*
  * La carte.
  *
- * Elle etait blanche sur un fond gris : deux valeurs proches, donc un ecran plat.
- * Sur le sable chaud, le blanc redevient une surface qui avance, et une ombre tres
- * basse suffit a la detacher - aucune elevation spectaculaire, on empile des
- * pensees, pas des cartes de jeu.
+ * Sur le fond de nuit, ce qui detache une carte n'est pas une ombre - elle ne se
+ * verrait pas - mais l'ecart de valeur avec le fond, plus une bordure d'un bleu a
+ * peine plus clair. Aucune elevation spectaculaire : on empile des pensees, pas des
+ * cartes de jeu.
  */
 
 .card {
@@ -23,9 +23,10 @@
 }
 
 /*
- * Le titre porte un point ambre : c'est la marque, repetee a l'echelle du detail.
- * Un simple carre de couleur donne a chaque carte un debut visible, ce que le
- * gras seul ne faisait pas.
+ * Le titre porte un point d'or : c'est la marque, repetee a l'echelle du detail.
+ * Un simple point de couleur donne a chaque carte un debut visible, ce que le
+ * gras seul ne faisait pas - et depuis la refonte, ce point est litteralement
+ * celui du logo.
  */
 .card__title {
   display: flex;
@@ -49,4 +50,32 @@
 
 .card p:last-child {
   margin-bottom: 0;
+}
+
+/*
+ * Le garde-fou.
+ *
+ * Terre cuite et non rouge, et un fond a peine teinte : cette carte propose une
+ * aide, elle ne signale pas une faute. Le rouge d'erreur, ici, ferait exactement ce
+ * que la regle de conception interdit - se lire comme un rejet.
+ */
+.card--crise {
+  background: var(--lueur-danger-soft);
+  border-color: var(--lueur-danger);
+}
+
+.card--crise .card__title::before {
+  background: var(--lueur-danger);
+}
+
+.card__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: var(--lueur-radius-small);
+  background: var(--lueur-danger-soft);
+  color: var(--lueur-danger);
 }

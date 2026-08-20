@@ -1,88 +1,94 @@
 /*
  * Charte graphique de Lueur. Voir docs/CHARTE_GRAPHIQUE.md pour le raisonnement.
  *
- * Contraintes de conception, pas de gout : aucun degrade, aucun emoji, aucune
- * couleur qui dramatise. Les contrastes texte/fond sont tenus au-dessus de 4,5:1
- * dans les deux modes - une part importante du public consultera l'application de
- * nuit, sur un ecran bas de gamme.
+ * Contraintes de conception, pas de gout : aucun degrade lineaire, aucun emoji,
+ * aucune couleur qui dramatise. Les contrastes texte/fond sont tenus au-dessus de
+ * 4,5:1 - une part importante du public consultera l'application de nuit, sur un
+ * ecran bas de gamme.
  *
- * Ce qui a change le 20 aout 2026, apres un retour de testeurs qui trouvaient
- * l'interface deprimante : le fond etait un gris desature et les cartes etaient
- * blanches, donc l'ecran entier etait gris. Sobre et gris ne sont pas synonymes.
- * La base est desormais un sable chaud, et l'ambre - la lueur - est la couleur de
- * la marque. Le vert profond reste, mais comme couleur de l'action, pas comme seule
- * couleur de l'ecran.
+ * Ce qui a change le 20 aout 2026 : l'application etait claire, et le nom ne se
+ * voyait nulle part. Une lueur ne se lit que sur du sombre - un point d'ambre sur
+ * du sable est une tache, pas une lumiere. La base est desormais un bleu de nuit,
+ * et l'or est a la fois la marque et l'action : ces deux roles etaient portes par
+ * deux couleurs differentes, ce qui est precisement pourquoi rien a l'ecran ne
+ * ressemblait au produit.
+ *
+ * Un seul theme, volontairement (D-009). L'identite est la nuit : la servir a
+ * moitie, selon le reglage du systeme, revient a ne pas l'avoir.
  *
  * Deux familles, deux roles a ne pas melanger :
- *   --lueur-accent  ce sur quoi on appuie. Contraste garanti avec son texte.
- *   --lueur-glow    la lumiere. Decorative, jamais porteuse de sens seule, et
- *                   jamais utilisee comme fond de texte : --lueur-glow-text existe
- *                   pour ca.
+ *   --lueur-glow / --lueur-accent  la lumiere, et ce sur quoi on appuie. Meme
+ *                  valeur depuis la refonte, et c'est le sujet : ce qu'on touche
+ *                  est ce qui eclaire.
+ *   --lueur-calm   les autres. Le cercle, les tags, tout ce qui n'est pas soi.
+ *                  Jamais une action - un bouton lavande se confondrait avec une
+ *                  presence.
  */
 
 :root {
-  /* Sable chaud plutot que gris : c'est le changement qui porte tout le reste. */
-  --lueur-background: #fbf7f1;
-  --lueur-surface: #ffffff;
-  /* Zones secondaires : une carte dans une carte, une citation, un fond d'onglet. */
-  --lueur-surface-soft: #f4ede3;
-  --lueur-border: #e7dccc;
+  /* Bleu de nuit plutot que noir : le noir pur est un ecran eteint, la nuit a une
+     couleur. C'est ce qui separe « sombre » de « eteint ». */
+  --lueur-background: #14162b;
+  /* Plus profond que le fond : le voile sous une feuille modale, et rien d'autre. */
+  --lueur-background-deep: #0d0e1f;
+  --lueur-surface: #1b1e3b;
+  /* Zones secondaires : une carte dans une carte, un fond d'onglet, un champ. */
+  --lueur-surface-soft: #232748;
+  --lueur-border: #2c3057;
 
-  --lueur-text: #211d18;
-  --lueur-text-soft: #5f574c;
+  --lueur-text: #f2efe9;
+  /* 5,1:1 sur --lueur-surface, 4,6:1 sur --lueur-surface-soft : c'est le plancher
+     du secondaire, il ne descend pas plus bas. */
+  --lueur-text-soft: #8e8fa8;
 
-  --lueur-accent: #14595b;
-  --lueur-accent-text: #ffffff;
-  --lueur-accent-soft: #e2eeed;
+  --lueur-accent: #e8b96a;
+  --lueur-accent-text: #1b1e3b;
+  --lueur-accent-soft: rgb(232 185 106 / 16%);
 
-  --lueur-glow: #e08a2e;
-  /* L'ambre lisible : sur fond clair, --lueur-glow ne passe pas 4,5:1 en texte. */
-  --lueur-glow-text: #8a4b10;
-  --lueur-glow-soft: #fbeedd;
+  --lueur-glow: #e8b96a;
+  /* 9,8:1 sur le fond de nuit. Sur fond clair, l'ambre demandait une seconde
+     valeur assombrie ; ici la meme couleur sert de lumiere et de texte. */
+  --lueur-glow-text: #e8b96a;
+  --lueur-glow-soft: rgb(232 185 106 / 16%);
 
-  --lueur-warning-surface: #fdf3e2;
-  --lueur-warning-border: #e3c58c;
-  --lueur-warning-text: #6b4a10;
+  --lueur-calm: #9b93c9;
+  --lueur-calm-soft: rgb(155 147 201 / 16%);
 
-  --lueur-radius: 14px;
-  --lueur-radius-small: 10px;
+  /* Le garde-fou. Terre cuite et non rouge : ce panneau propose une aide, il ne
+     signale pas une panne. */
+  --lueur-danger: #e8846a;
+  --lueur-danger-text: #1b1e3b;
+  --lueur-danger-soft: rgb(232 132 106 / 16%);
+
+  --lueur-warning-surface: rgb(232 185 106 / 9%);
+  --lueur-warning-border: rgb(232 185 106 / 38%);
+  /* Creme chaude plutot que l'or plein : une carte d'avertissement porte plusieurs
+     phrases, et de l'or sur toute la longueur se lit mal. */
+  --lueur-warning-text: #f0dcb4;
+
+  --lueur-radius: 16px;
+  --lueur-radius-small: 12px;
+  --lueur-radius-pill: 999px;
   --lueur-gap: 16px;
   --lueur-measure: 34rem;
-  /* Ombre unique, tres basse : elle detache la carte du sable sans la faire flotter. */
-  --lueur-shadow: 0 1px 2px rgb(33 29 24 / 6%);
+  /* Sur un fond de nuit, une ombre portee ne se voit pas : ce sont la bordure et
+     l'ecart de valeur entre le fond et la surface qui detachent une carte. */
+  --lueur-shadow: none;
 
   --lueur-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /*
+   * La serif de titre, prise dans ce que les systemes ont deja.
+   *
+   * Aucune police reseau : elle se paierait en donnees mobiles a chaque premiere
+   * ouverture, sur la zone cible, pour quelques titres. Ces familles sont
+   * presentes sur iOS, Windows et la plupart des Android ; la ou aucune ne l'est,
+   * la serif par defaut prend le relais et le contrat visuel tient toujours.
+   */
+  --lueur-font-display:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --lueur-line-height: 1.6;
 
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Noir chaud, pas bleu : la version sombre est celle des mauvaises nuits, elle
-       ne doit pas etre plus froide que l'autre. */
-    --lueur-background: #14120f;
-    --lueur-surface: #1e1b16;
-    --lueur-surface-soft: #262119;
-    --lueur-border: #332c22;
-
-    --lueur-text: #f0eae0;
-    --lueur-text-soft: #b0a695;
-
-    --lueur-accent: #6fbfb4;
-    --lueur-accent-text: #0c2523;
-    --lueur-accent-soft: #1b2a29;
-
-    --lueur-glow: #f0a64a;
-    --lueur-glow-text: #f0a64a;
-    --lueur-glow-soft: #2a2116;
-
-    --lueur-warning-surface: #251f14;
-    --lueur-warning-border: #5c4a22;
-    --lueur-warning-text: #e8d3a0;
-
-    --lueur-shadow: none;
-  }
+  color-scheme: dark;
 }
 
 *,
@@ -105,38 +111,72 @@ body {
 }
 
 /*
+ * La lueur d'ambiance, derriere tout le reste.
+ *
+ * Un aplat de bleu sur toute la hauteur est une surface morte. Cette halo tres
+ * faible, en haut, fait que l'ecran a une source : c'est la meme idee que le logo,
+ * a l'echelle de la page. Radial et non lineaire - un degrade lineaire est exclu
+ * par la charte, une source de lumiere ponctuelle ne l'est pas.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 60% at 50% 0%,
+    rgb(232 185 106 / 7%) 0%,
+    rgb(155 147 201 / 4%) 38%,
+    transparent 72%
+  );
+}
+
+/*
  * Echelle typographique.
  *
- * Elle existe pour qu'un ecran ait un debut. Avant, tout etait a la meme taille et
- * la page se lisait comme un formulaire : c'est la premiere cause du « trop simple »
- * remonte par les testeurs, avant meme la couleur.
+ * Les titres passent en serif, le texte courant reste en sans du systeme. C'est ce
+ * qui repond le plus directement au « trop simple » des testeurs : une page dont
+ * tous les mots ont la meme voix se lit comme un formulaire, quelle que soit sa
+ * couleur. La serif ne coute aucun octet - elle est deja sur l'appareil.
+ *
+ * Graisse 400 sur les grands titres : une serif de texte grossie n'a pas besoin de
+ * gras pour dominer, et le gras lui donnerait un ton d'annonce.
  */
 h1,
 h2,
 h3 {
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--lueur-font-display);
+  font-weight: 400;
   margin: 0 0 0.5em;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: 1.75rem;
-  line-height: 1.25;
+  font-size: 1.9rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   margin-bottom: 0.75rem;
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.3rem;
+  line-height: 1.3;
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 p {
   margin: 0 0 1em;
   text-wrap: pretty;
+}
+
+::selection {
+  background: var(--lueur-accent-soft);
 }
 
 :focus-visible {

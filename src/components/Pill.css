@@ -1,0 +1,19 @@
+.pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--lueur-radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.pill--glow {
+  background: var(--lueur-glow-soft);
+  color: var(--lueur-glow-text);
+}
+
+.pill--calm {
+  background: var(--lueur-calm-soft);
+  color: var(--lueur-calm);
+}

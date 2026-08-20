@@ -10,6 +10,11 @@
  * Trois arcs et non un anneau plein : un cercle continu se lit comme une cible ou
  * un chargement. Trois presences se lisent comme des gens.
  *
+ * Les deux couleurs ne sont pas decoratives : l'or est la lumiere, donc toi, donc
+ * ce sur quoi on appuie ; la lavande est tout ce qui n'est pas toi. Le logo dit
+ * ainsi la meme chose que le reste de l'interface, ce qui n'etait pas le cas quand
+ * les arcs prenaient la couleur de l'action.
+ *
  * Ce qui a ete ecarte, volontairement : un symbole vodun, un cauri, un motif
  * d'applique d'Abomey. Ce sont les images fortes du Benin, et c'est exactement
  * pourquoi elles ne conviennent pas ici - elles portent une appartenance
@@ -43,7 +48,7 @@ export function Logo({ size = 28, decorative = true }: LogoProps) {
       aria-label={decorative ? undefined : 'Lueur'}
     >
       <g
-        stroke="var(--lueur-accent)"
+        stroke="var(--lueur-calm)"
         strokeWidth="2"
         strokeLinecap="round"
         // L'ouverture est en bas : c'est par la qu'on entre.
@@ -60,8 +65,9 @@ export function Logo({ size = 28, decorative = true }: LogoProps) {
  * Le nom, dessine plutot qu'ecrit au hasard.
  *
  * Pas de police chargee depuis le reseau : elle se paierait en donnees mobiles a
- * chaque premiere ouverture, pour un mot de cinq lettres. L'identite tient a
- * l'espacement et au point, pas a une fonte achetee.
+ * chaque premiere ouverture, pour un mot de cinq lettres. La serif de titre est
+ * celle que le systeme a deja (voir --lueur-font-display) : l'identite tient a la
+ * forme des lettres, a l'espacement et au point, pas a une fonte achetee.
  */
 export function Wordmark() {
   return (
