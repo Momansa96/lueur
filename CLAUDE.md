@@ -17,16 +17,25 @@ locale.
 Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
 installable, couche IndexedDB avec migrations, CI GitHub Actions.
 
-**Jalon 3 commencé** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
+**Jalon 4 commencé** : la liste fermée des tags d'affinité est arrêtée
+(`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
+
+**Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
 implémentation, appelée par le client pour le retour immédiat et par le serveur comme
 autorité. Il n'a **aucun appelant en production** pour l'instant, et c'est normal : ses deux
 appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le partage au cercle
 (J4). Le journal privé n'est jamais inspecté (D-001).
 
 Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
-`crisis_flags`) et **v4** (`reports`, `push_subscriptions`, rôle de modération).
-`crisis_flags` vise une entrée **ou** une réponse, et sa trace survit volontairement à la
-purge à 90 jours.
+`crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération) et **v5**
+(tags d'affinité, jour local de partage, `responses`). `crisis_flags` vise une entrée **ou**
+une réponse, et sa trace survit volontairement à la purge à 90 jours.
+
+Deux garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
+moment d'écrire : un partage par jour local et par personne, trois réponses par entrée. Le
+`where status <> 'bloque'` des deux index n'est pas un détail — c'est ce qui empêche qu'une
+entrée bloquée coûte sa journée à son auteur, et que trois réponses inacceptables ferment
+une entrée à toute réponse utile.
 
 **L'outil de modération existe** : `backend/modules/moderation/`, rendu par le serveur à
 `/api/moderation`, sans une ligne de JavaScript ni un octet ajouté au paquet de
@@ -34,8 +43,9 @@ l'application. L'accès tient au rôle `moderation` sur le compte — voir `DEPL
 pour le poser. La règle de saturation est écrite (D-005) et l'outil affiche l'état de la
 file au regard d'elle.
 
-La base de production est encore en **v2** : rien ne lit ces tables depuis l'application,
-mais `npm run migrate` est à jouer sur Neon avant de se servir de la modération en ligne.
+La base de production a été migrée jusqu'à la **v4** le 19 août 2026. La **v5 reste à
+appliquer** (`npm run migrate` sur l'URL Neon) : rien ne la lit encore depuis l'application,
+mais le cercle ne fonctionnera pas sans elle.
 
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».

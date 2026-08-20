@@ -17,6 +17,14 @@ import { MIGRATIONS, SCHEMA_VERSION, migrationsToApply } from '../migrations.js'
 import { TEST_DATABASE_URL, resetSchema, tablesIn, testPool } from '../../test-support/schema.js'
 
 const SCHEMA = 'test_migrations'
+
+async function compte(pool: Pool, prefixe: string): Promise<string> {
+  const cree = await pool.query<{ id: string }>(
+    'insert into accounts (recovery_prefix, recovery_hash) values ($1, $2) returning id',
+    [prefixe, 'x']
+  )
+  return cree.rows[0]?.id as string
+}
 const suite = TEST_DATABASE_URL === undefined ? describe.skip : describe
 
 describe('choix des migrations a appliquer', () => {
@@ -57,6 +65,7 @@ suite('contre un Postgres reel', () => {
       'push_subscriptions',
       'recovery_attempts',
       'reports',
+      'responses',
       'schema_version',
       'sessions',
     ])
@@ -92,16 +101,17 @@ suite('contre un Postgres reel', () => {
     const auteur = compte.rows[0]?.id as string
 
     await expect(
-      pool.query('insert into journal_entries (author_id, body, status) values ($1, $2, $3)', [
-        auteur,
-        'texte',
-        'valide',
-      ])
+      pool.query(
+        `insert into journal_entries (author_id, body, status, shared_day)
+         values ($1, $2, $3, '2026-08-20')`,
+        [auteur, 'texte', 'valide']
+      )
     ).rejects.toThrow()
 
     // Et le defaut ne publie rien : une entree qui arrive sans decision attend.
     const posee = await pool.query<{ status: string }>(
-      `insert into journal_entries (author_id, body) values ($1, 'texte') returning status`,
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, 'texte', '2026-08-20') returning status`,
       [auteur]
     )
     expect(posee.rows[0]?.status).toBe('en_revue')
@@ -113,7 +123,10 @@ suite('contre un Postgres reel', () => {
        returning id`
     )
     const auteur = compte.rows[0]?.id as string
-    await pool.query(`insert into journal_entries (author_id, body) values ($1, 'texte')`, [auteur])
+    await pool.query(
+      `insert into journal_entries (author_id, body, shared_day) values ($1, 'texte', '2026-08-20')`,
+      [auteur]
+    )
 
     await pool.query('delete from accounts where id = $1', [auteur])
     const restant = await pool.query('select 1 from journal_entries where author_id = $1', [auteur])
@@ -158,7 +171,8 @@ suite('contre un Postgres reel', () => {
        returning id`
     )
     const entree = await pool.query<{ id: string }>(
-      `insert into journal_entries (author_id, body) values ($1, 'texte') returning id`,
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, 'texte', '2026-08-20') returning id`,
       [compte.rows[0]?.id as string]
     )
     const cible = entree.rows[0]?.id as string
@@ -172,6 +186,133 @@ suite('contre un Postgres reel', () => {
 
     const trace = await pool.query('select 1 from crisis_flags where target_id = $1', [cible])
     expect(trace.rowCount).toBe(1)
+  })
+
+  it('refuse un tag que la liste fermee ne contient pas', async () => {
+    // Le client tient deja la liste fermee. Celui-la est modifie : c'est le
+    // scenario ou une valeur inconnue entre en base et rend l'entree invisible
+    // dans tous les filtres, sans que personne le remarque.
+    const auteur = await compte(pool, 'beef0004')
+    await expect(
+      pool.query(
+        `insert into journal_entries (author_id, body, shared_day, tags)
+         values ($1, 'texte', '2026-08-20', array['licencie-a-porto-novo'])`,
+        [auteur]
+      )
+    ).rejects.toThrow()
+  })
+
+  it('refuse une selection de plus de trois tags', async () => {
+    const auteur = await compte(pool, 'beef0005')
+    await expect(
+      pool.query(
+        `insert into journal_entries (author_id, body, shared_day, tags)
+         values ($1, 'texte', '2026-08-20',
+                 array['isolement', 'fatigue', 'honte', 'deuil'])`,
+        [auteur]
+      )
+    ).rejects.toThrow()
+  })
+
+  it('laisse passer une entree sans tag, comme l existant', async () => {
+    // La contrainte ne porte pas le minimum d'un tag : une colonne ajoutee est
+    // vide sur l'existant. Le minimum se tient a la porte d'entree.
+    const auteur = await compte(pool, 'beef0006')
+    await expect(
+      pool.query(
+        `insert into journal_entries (author_id, body, shared_day)
+         values ($1, 'texte', '2026-08-20')`,
+        [auteur]
+      )
+    ).resolves.toBeTruthy()
+  })
+
+  it('echoue bruyamment si le jour local manque', async () => {
+    // Pas de valeur par defaut : retomber en silence sur la date du serveur
+    // serait exactement le calcul en UTC que le produit s'interdit.
+    const auteur = await compte(pool, 'beef0007')
+    await expect(
+      pool.query(`insert into journal_entries (author_id, body) values ($1, 'texte')`, [auteur])
+    ).rejects.toThrow()
+  })
+
+  it('tient le quota d un partage par jour local', async () => {
+    const auteur = await compte(pool, 'beef0008')
+    const partage = (jour: string, statut = 'en_revue') =>
+      pool.query(
+        `insert into journal_entries (author_id, body, shared_day, status)
+         values ($1, 'texte', $2, $3)`,
+        [auteur, jour, statut]
+      )
+
+    await expect(partage('2026-08-20')).resolves.toBeTruthy()
+    await expect(partage('2026-08-20')).rejects.toThrow()
+    // Minuit passe dans le fuseau de la personne : la journee suivante s'ouvre.
+    await expect(partage('2026-08-21')).resolves.toBeTruthy()
+  })
+
+  it('ne fait pas payer sa journee a une entree bloquee', async () => {
+    // Quelqu'un que le garde-fou vient de renvoyer vers la ressource d'aide ne
+    // doit pas se retrouver, en plus, prive de partage jusqu'au lendemain.
+    const auteur = await compte(pool, 'beef0009')
+    await pool.query(
+      `insert into journal_entries (author_id, body, shared_day, status)
+       values ($1, 'texte', '2026-08-20', 'bloque')`,
+      [auteur]
+    )
+    await expect(
+      pool.query(
+        `insert into journal_entries (author_id, body, shared_day)
+         values ($1, 'autre texte', '2026-08-20')`,
+        [auteur]
+      )
+    ).resolves.toBeTruthy()
+  })
+
+  it('ne laisse pas deux reponses prendre la meme place', async () => {
+    // Le scenario concurrent : deux Oreilles lisent le meme comptage et calculent
+    // la meme place. Sans l'index unique, l'entree recevrait quatre reponses.
+    const auteur = await compte(pool, 'beef0010')
+    const entree = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, 'texte', '2026-08-20') returning id`,
+      [auteur]
+    )
+    const cible = entree.rows[0]?.id as string
+    const repondre = (slot: number) =>
+      pool.query(
+        `insert into responses (entry_id, author_id, body, slot) values ($1, $2, 'soutien', $3)`,
+        [cible, auteur, slot]
+      )
+
+    await expect(repondre(1)).resolves.toBeTruthy()
+    await expect(repondre(1)).rejects.toThrow()
+    await expect(repondre(2)).resolves.toBeTruthy()
+    // Au-dela de trois, il n'y a plus de place a prendre.
+    await expect(repondre(4)).rejects.toThrow()
+  })
+
+  it('libere la place d une reponse bloquee', async () => {
+    // Sinon trois reponses inacceptables suffiraient a fermer une entree a toute
+    // reponse utile.
+    const auteur = await compte(pool, 'beef0011')
+    const entree = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, 'texte', '2026-08-20') returning id`,
+      [auteur]
+    )
+    const cible = entree.rows[0]?.id as string
+    await pool.query(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, 'soutien', 1, 'bloque')`,
+      [cible, auteur]
+    )
+    await expect(
+      pool.query(
+        `insert into responses (entry_id, author_id, body, slot) values ($1, $2, 'soutien', 1)`,
+        [cible, auteur]
+      )
+    ).resolves.toBeTruthy()
   })
 
   it('est idempotente : une seconde execution n applique rien', async () => {

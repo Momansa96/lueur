@@ -62,7 +62,8 @@ suite('outil de moderation', () => {
   /** Une entree partagee, signalee en crise. */
   const entreeSignalee = async (authorId: string, body: string): Promise<string> => {
     const entry = await pool.query<{ id: string }>(
-      'insert into journal_entries (author_id, body) values ($1, $2) returning id',
+      `insert into journal_entries (author_id, body, shared_day)
+       values ($1, $2, current_date) returning id`,
       [authorId, body]
     )
     const id = entry.rows[0]?.id as string
