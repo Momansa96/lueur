@@ -337,9 +337,18 @@ respectant les quotas, avec signalement fonctionnel des deux côtés.
 - Quotas de partage calculés **dans le fuseau de l'utilisateur**.
 - Job de purge du contenu partagé à 90 jours. Il ne touche à rien de local.
 
-**Fait le 20 août 2026**, sauf la notification in-app, remplacée par le volet « Mes
-partages » : une notification qui apparaît au lancement dirait la même chose au même
-moment, en s'ajoutant au bandeau de rappel déjà présent sur l'accueil.
+**Fait le 20 août 2026**, notification in-app comprise — après une erreur d'arbitrage
+qu'il faut consigner. Elle avait d'abord été remplacée par le seul volet « Mes partages »,
+au motif qu'une notification au lancement dirait la même chose au même moment. C'était
+faux : sans bandeau, quelqu'un qui a partagé n'apprend qu'on lui a répondu **que s'il pense
+à ouvrir l'onglet**. Or toute la valeur du produit tient dans « être lu, et le savoir » —
+le silence est précisément ce qu'on cherche à casser. Le bandeau existe donc, il passe
+avant le rappel sur l'accueil, et il ne s'écarte pas : il disparaît quand la réponse a été
+réellement affichée.
+
+L'accueil ne fait **aucun appel réseau** tant que rien n'a été partagé depuis cet appareil,
+et l'appel qu'il fait ensuite rend deux nombres — pas les textes. Le chemin quotidien reste
+local (D-001), et les données mobiles se paient au volume.
 
 Trois quotas tiennent à des index uniques partiels plutôt qu'à un comptage relu avant
 d'écrire — un partage par jour local, trois réponses par entrée, une réponse par personne.

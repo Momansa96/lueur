@@ -746,3 +746,116 @@ suite('signalements', () => {
     expect(ligne.rows[0]?.target_kind).toBe('reponse')
   })
 })
+
+const NOUVELLES = 'test_circle_nouvelles'
+
+suite('reponses recues depuis la derniere fois', () => {
+  let pool: Pool
+  let server: Server
+  let base: string
+
+  beforeAll(async () => {
+    pool = testPool(NOUVELLES)
+    await resetSchema(pool, NOUVELLES)
+    await migrate(pool)
+    server = createServer(createApp({ pool, words: FRENCH_WORDS, secureCookies: false }))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
+  })
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error === undefined ? resolve() : reject(error)))
+    })
+    await pool.end()
+  })
+
+  const compte = async (): Promise<{ cookie: string; id: string }> => {
+    const response = await fetch(`${base}/comptes`, { method: 'POST' })
+    const cookie = (response.headers.getSetCookie()[0] as string).split(';')[0] as string
+    const code = ((await response.json()) as { code: string }).code
+    const prefix = code.split('-')[1] as string
+    const found = await pool.query<{ id: string }>(
+      'select id from accounts where recovery_prefix = $1',
+      [prefix]
+    )
+    return { cookie, id: found.rows[0]?.id as string }
+  }
+
+  const nouvelles = async (
+    cookie: string,
+    depuis?: string
+  ): Promise<{ nouvelles: number; derniere: string | null }> => {
+    const query = depuis === undefined ? '' : `?depuis=${encodeURIComponent(depuis)}`
+    const response = await fetch(`${base}/cercle/reponses${query}`, { headers: { cookie } })
+    return (await response.json()) as { nouvelles: number; derniere: string | null }
+  }
+
+  const entreeAvecReponse = async (
+    auteur: string,
+    statut: string,
+    jour: string
+  ): Promise<string> => {
+    const entree = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, tags, shared_day, status)
+       values ($1, 'une entree partagee', array['isolement'], $2, 'publie') returning id`,
+      [auteur, jour]
+    )
+    const oreille = await compte()
+    const posee = await pool.query<{ created_at: Date }>(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, 'je te lis', 1, $3) returning created_at`,
+      [entree.rows[0]?.id, oreille.id, statut]
+    )
+    return (posee.rows[0]?.created_at as Date).toISOString()
+  }
+
+  it('exige une session', async () => {
+    const response = await fetch(`${base}/cercle/reponses`)
+    expect(response.status).toBe(401)
+  })
+
+  it('ne compte rien quand personne n a repondu', async () => {
+    const { cookie } = await compte()
+    expect(await nouvelles(cookie)).toEqual({ nouvelles: 0, derniere: null })
+  })
+
+  it('compte une reponse publiee, et rend sa date', async () => {
+    const auteur = await compte()
+    const date = await entreeAvecReponse(auteur.id, 'publie', '2026-08-20')
+
+    const vue = await nouvelles(auteur.cookie)
+    expect(vue.nouvelles).toBe(1)
+    expect(vue.derniere).toBe(date)
+
+    // Une fois la date retenue par l'appareil, il n'y a plus rien de nouveau.
+    expect((await nouvelles(auteur.cookie, date)).nouvelles).toBe(0)
+  })
+
+  it('ne compte pas une reponse en revue ni une reponse bloquee', async () => {
+    // Elles n'arrivent pas a la personne : annoncer une reponse qu'elle ne peut
+    // pas lire serait la pire des notifications.
+    const auteur = await compte()
+    await entreeAvecReponse(auteur.id, 'en_revue', '2026-07-01')
+    await entreeAvecReponse(auteur.id, 'bloque', '2026-07-02')
+
+    expect(await nouvelles(auteur.cookie)).toEqual({ nouvelles: 0, derniere: null })
+  })
+
+  it('ne compte que ses propres entrees', async () => {
+    const auteur = await compte()
+    const voisin = await compte()
+    await entreeAvecReponse(voisin.id, 'publie', '2026-06-01')
+
+    expect((await nouvelles(auteur.cookie)).nouvelles).toBe(0)
+  })
+
+  it('traite une date illisible comme « depuis toujours »', async () => {
+    // Preferer une annonce de trop a une annonce perdue : la valeur vient du
+    // stockage de l'appareil, et un refus priverait la personne sans le dire.
+    const auteur = await compte()
+    await entreeAvecReponse(auteur.id, 'publie', '2026-05-01')
+
+    expect((await nouvelles(auteur.cookie, 'hier soir')).nouvelles).toBe(1)
+  })
+})

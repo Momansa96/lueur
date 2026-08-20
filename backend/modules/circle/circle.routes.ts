@@ -18,6 +18,7 @@ import {
 import { findSession } from '../accounts/accounts.service.js'
 import { SESSION_COOKIE, readCookie } from '../accounts/session-cookie.js'
 import {
+  countNewResponses,
   readFeed,
   readMyEntries,
   reportContent,
@@ -262,6 +263,25 @@ export function circleRouter(options: CircleOptions): Router {
             : 'C est signale. Une personne le relira, aussi vite que possible.',
       })
     })().catch(() => response.status(500).json({ erreur: 'Signalement impossible.' }))
+  })
+
+  router.get('/cercle/reponses', (request, response) => {
+    void (async () => {
+      const authorId = await currentAccount(request)
+      if (authorId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+
+      // Une date illisible vaut « depuis toujours », et non un refus : au pire la
+      // personne apprend une seconde fois qu'on lui a repondu, ce qui se repare
+      // tout seul. Un 400 la priverait de l'information sans qu'elle le sache.
+      const brut = request.query['depuis']
+      const parsee = typeof brut === 'string' ? Date.parse(brut) : Number.NaN
+      const depuis = Number.isNaN(parsee) ? null : new Date(parsee)
+
+      response.status(200).json(await countNewResponses(options.pool, authorId, depuis))
+    })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
   })
 
   return router

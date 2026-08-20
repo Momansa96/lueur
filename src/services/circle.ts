@@ -188,3 +188,30 @@ export async function readMyShares(): Promise<SharedEntry[] | null> {
   if (!Array.isArray(entrees)) throw new CircleError('Reponse du serveur illisible')
   return entrees as SharedEntry[]
 }
+
+export type ResponseNews = {
+  readonly nouvelles: number
+  readonly derniere: string | null
+}
+
+/**
+ * Combien de reponses sont arrivees depuis la derniere fois.
+ *
+ * Quelques octets, appeles a l'ouverture de l'accueil. Rapatrier `mes-entrees`
+ * pour afficher un bandeau d'une ligne ferait passer tous ses textes sur des
+ * donnees payees au volume.
+ *
+ * `null` sans session : l'accueil n'affiche alors rien du tout.
+ */
+export async function readResponseNews(depuis: string | null): Promise<ResponseNews | null> {
+  const query = depuis === null ? '' : `?depuis=${encodeURIComponent(depuis)}`
+  const response = await call(`/cercle/reponses${query}`)
+  if (response.status === 401) return null
+  if (!response.ok) throw new CircleError('Lecture impossible')
+
+  const body: unknown = await response.json().catch(() => null)
+  const nouvelles = (body as { nouvelles?: unknown } | null)?.nouvelles
+  if (typeof nouvelles !== 'number') throw new CircleError('Reponse du serveur illisible')
+  const derniere = (body as { derniere?: unknown }).derniere
+  return { nouvelles, derniere: typeof derniere === 'string' ? derniere : null }
+}

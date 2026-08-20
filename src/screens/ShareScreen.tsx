@@ -5,6 +5,7 @@ import { HelpResources } from '../components/HelpResources'
 import { AFFINITY_TAGS, MAX_TAGS_PER_ENTRY, type AffinityTag } from '../../shared/affinity-tags'
 import { shareEntry, type ShareOutcome } from '../services/circle'
 import { readEntries, type JournalEntry } from '../storage/journal'
+import { markShared } from '../storage/circle-notice'
 import { localDay } from '../utils/local-day'
 import type { Route } from '../navigation/routes'
 import './CircleScreen.css'
@@ -72,6 +73,9 @@ export function ShareScreen({ navigate }: ShareScreenProps) {
       // Le jour est celui de l'appareil : le quota quotidien se compte dans le
       // fuseau de la personne, jamais en UTC.
       const result = await shareEntry(chosen.text, tags, localDay(new Date()))
+      // C'est ce drapeau qui autorise l'accueil a demander s'il y a des reponses.
+      // Sans partage, aucun appel reseau n'est fait au lancement.
+      if (result.decision === 'publiee') await markShared().catch(() => undefined)
       setOutcome(result)
       setStep('resultat')
       setFailure(null)
@@ -222,7 +226,7 @@ function ShareResult({ outcome, onRestart, navigate }: ShareResultProps) {
             partages ».
           </p>
           <div className="screen__actions">
-            <Button onClick={() => navigate('cercle')}>Voir le cercle</Button>
+            <Button onClick={() => navigate('partages')}>Voir mes partages</Button>
           </div>
         </Card>
       )

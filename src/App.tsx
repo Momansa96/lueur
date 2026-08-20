@@ -108,6 +108,11 @@ function renderRoute(route: Route, navigate: (route: Route) => void) {
       return <HelpScreen />
     case 'cercle':
       return <CircleScreen navigate={navigate} />
+    // Meme ecran, autre volet. Une route plutot qu'un parametre : le routeur n'en
+    // porte pas, et un appel reseau supplementaire pour choisir un onglet serait
+    // paye par la personne, en donnees mobiles.
+    case 'partages':
+      return <CircleScreen navigate={navigate} volet="partages" />
     case 'partage':
       return <ShareScreen navigate={navigate} />
   }

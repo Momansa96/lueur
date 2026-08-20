@@ -398,6 +398,54 @@ export async function readMyEntries(pool: Pool, authorId: string): Promise<MyEnt
   }))
 }
 
+export type ResponseNews = {
+  /** Reponses publiees arrivees depuis la date donnee. */
+  readonly nouvelles: number
+  /** Date de la plus recente, toutes reponses confondues, ou `null`. */
+  readonly derniere: string | null
+}
+
+/**
+ * De quoi dire a quelqu'un qu'on lui a repondu, sans lui renvoyer ses partages.
+ *
+ * Deux nombres, quelques octets. L'accueil appelle ceci a l'ouverture ; lui faire
+ * rapatrier `mes-entrees` a chaque lancement ferait passer tous ses textes sur des
+ * donnees mobiles payees au volume, pour afficher un bandeau d'une ligne.
+ *
+ * `derniere` porte la date de la plus recente, pas de la plus recente non lue :
+ * c'est ce que l'appareil retient comme « vu jusqu'ici », et le calcul du prochain
+ * lancement en depend.
+ *
+ * **Les dates sont tronquees a la milliseconde des deux cotes de la comparaison.**
+ * Postgres garde des microsecondes, un `Date` JavaScript s'arrete a la
+ * milliseconde : la valeur rendue est donc toujours legerement anterieure a la
+ * ligne qu'elle designe, et sans troncature elle resterait eternellement « plus
+ * ancienne » qu'elle-meme. La personne reapprendrait la meme reponse a chaque
+ * ouverture, ce qui n'est pas une notification mais un harcelement.
+ */
+export async function countNewResponses(
+  pool: Pool,
+  authorId: string,
+  since: Date | null
+): Promise<ResponseNews> {
+  const result = await pool.query<{ nouvelles: string; derniere: Date | null }>(
+    `select count(*) filter (
+              where $2::timestamptz is null
+                 or date_trunc('milliseconds', r.created_at) > $2::timestamptz
+            ) as nouvelles,
+            max(date_trunc('milliseconds', r.created_at)) as derniere
+       from responses r
+       join journal_entries e on e.id = r.entry_id
+      where e.author_id = $1 and r.status = 'publie'`,
+    [authorId, since]
+  )
+
+  return {
+    nouvelles: Number(result.rows[0]?.nouvelles ?? 0),
+    derniere: result.rows[0]?.derniere?.toISOString() ?? null,
+  }
+}
+
 export type ReportRequest = {
   readonly reporterId: string
   readonly targetKind: 'entree' | 'reponse'
