@@ -10,6 +10,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CircleScreen } from '../CircleScreen'
+import { readCircleNotice, writeCircleNotice } from '../../storage/circle-notice'
 
 type Route = { statut: number; corps: unknown }
 
@@ -184,5 +185,55 @@ describe('mes partages', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Mes partages' }))
     expect(await screen.findByText('je te lis')).toBeDefined()
     expect(screen.getByText('Pas encore de réponse.')).toBeDefined()
+  })
+})
+
+describe('la boucle se referme', () => {
+  const MES_PARTAGES = {
+    statut: 200,
+    corps: {
+      entrees: [
+        {
+          id: 'a',
+          texte: 'ce que j ai partage',
+          tags: ['isolement'],
+          partageeLe: '2026-08-19T18:00:00.000Z',
+          reponses: [
+            { texte: 'je te lis', recueLe: '2026-08-19T20:00:00.000Z' },
+            { texte: 'moi aussi', recueLe: '2026-08-19T21:00:00.000Z' },
+          ],
+        },
+      ],
+    },
+  }
+
+  it('s ouvre directement sur mes partages quand on vient du bandeau', async () => {
+    stubServer(() => MES_PARTAGES)
+    render(<CircleScreen navigate={() => {}} volet="partages" />)
+
+    expect(await screen.findByText('je te lis')).toBeDefined()
+  })
+
+  it('retient la reponse la plus recente affichee, et pas une autre', async () => {
+    // C'est ce qui eteint le bandeau de l'accueil. Retenir la date du chargement
+    // plutot que celle de la reponse rendue eteindrait aussi les reponses arrivees
+    // entre les deux, sans que personne ne les ait lues.
+    await writeCircleNotice({ shared: false, lastSeen: null })
+    stubServer(() => MES_PARTAGES)
+    render(<CircleScreen navigate={() => {}} volet="partages" />)
+
+    await screen.findByText('moi aussi')
+    await waitFor(async () =>
+      expect((await readCircleNotice()).lastSeen).toBe('2026-08-19T21:00:00.000Z')
+    )
+  })
+
+  it('ne retient rien quand il n y a rien a afficher', async () => {
+    await writeCircleNotice({ shared: false, lastSeen: null })
+    stubServer(() => ({ statut: 200, corps: { entrees: [] } }))
+    render(<CircleScreen navigate={() => {}} volet="partages" />)
+
+    await screen.findByText('Tu n’as encore rien partagé.')
+    expect((await readCircleNotice()).lastSeen).toBeNull()
   })
 })

@@ -21,8 +21,11 @@ installable, couche IndexedDB avec migrations, CI GitHub Actions.
 (`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
 `backend/modules/circle/` porte le partage, le flux paginé et filtré par thème, les
 réponses de soutien, les signalements et ce que chacun retrouve de ses propres partages.
-Côté application, `ShareScreen` et `CircleScreen` (onglet **Cercle**), avec
-`src/services/circle.ts` pour seul point de contact réseau. La purge à 90 jours existe en
+Côté application, `ShareScreen` et `CircleScreen` (onglet **Cercle**, et la route
+`partages` qui ouvre le même écran sur l'autre volet), avec `src/services/circle.ts` pour
+seul point de contact réseau. L'accueil annonce les réponses reçues — **il n'appelle le
+serveur que si cet appareil a déjà partagé**, et l'appel rend deux nombres, jamais les
+textes. La purge à 90 jours existe en
 `npm run purge`, mais **rien ne la déclenche toute seule** — voir `DEPLOIEMENT.md`.
 
 **Le garde-fou tourne sur l'appareil et n'envoie rien** (D-007) : sur un signal de risque,
@@ -67,7 +70,7 @@ l'application, mais le cercle ne fonctionnera pas sans elles.
 Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
 développement ».
 
-**Le paquet est passé de 70,6 à 76,9 ko compressés** avec le cercle, dont l'essentiel vient
+**Le paquet est passé de 70,6 à 77,3 ko compressés** avec le cercle, dont l'essentiel vient
 des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
 fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit sur
 la zone cible.

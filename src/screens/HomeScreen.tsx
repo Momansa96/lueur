@@ -3,10 +3,13 @@ import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { MoodPicker } from '../components/MoodPicker'
 import { ReminderNotice } from '../components/ReminderNotice'
+import { ResponseNotice } from '../components/ResponseNotice'
 import { useStorageAtRisk } from '../hooks/useDisplayMode'
 import { readCheckin, readAllCheckins, saveCheckin, type MoodLevel } from '../storage/mood'
 import { readSettings } from '../storage/settings'
 import { readReminderDismissal, writeReminderDismissal } from '../storage/reminder'
+import { readCircleNotice } from '../storage/circle-notice'
+import { readResponseNews } from '../services/circle'
 import { localDay } from '../utils/local-day'
 import { shouldRemind } from '../utils/reminder'
 import { currentStreak, describeStreak } from '../utils/streak'
@@ -24,6 +27,7 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
   const [streak, setStreak] = useState(0)
   const [saving, setSaving] = useState(false)
   const [reminderHour, setReminderHour] = useState<number | null>(null)
+  const [newResponses, setNewResponses] = useState(0)
   const [failure, setFailure] = useState<string | null>(null)
   /** Incremente pour redemander une lecture apres une ecriture. */
   const [reloads, setReloads] = useState(0)
@@ -85,6 +89,32 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
     }
   }, [today, level])
 
+  useEffect(() => {
+    let cancelled = false
+
+    // Le seul appel reseau de l'accueil, et il n'a lieu que pour quelqu'un qui a
+    // deja partage quelque chose. Le chemin quotidien - check-in, journal, humeur -
+    // reste entierement local (D-001), et le reste de l'ecran ne depend pas de
+    // cette lecture.
+    readCircleNotice()
+      .then(async (notice) => {
+        if (cancelled || !notice.shared) return
+        const news = await readResponseNews(notice.lastSeen)
+        if (!cancelled && news !== null) setNewResponses(news.nouvelles)
+      })
+      .catch(() => {
+        // Hors ligne, ou session expiree : l'accueil n'affiche simplement rien.
+        // Un bandeau d'erreur pour une nouvelle qu'on n'a pas pu aller chercher
+        // inquieterait sans rien apporter, et le cercle reste accessible par
+        // l'onglet.
+        if (!cancelled) setNewResponses(0)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const dismissReminder = useCallback(() => {
     setReminderHour(null)
     // L'ecran se ferme sans attendre l'ecriture : au pire le rappel revient a la
@@ -124,6 +154,12 @@ export function HomeScreen({ navigate }: HomeScreenProps) {
             Bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».
           </p>
         </Card>
+      )}
+
+      {/* Avant le rappel : une reponse recue est une nouvelle, le rappel n'est
+          qu'une proposition. */}
+      {newResponses > 0 && (
+        <ResponseNotice count={newResponses} onRead={() => navigate('partages')} />
       )}
 
       {reminderHour !== null && (

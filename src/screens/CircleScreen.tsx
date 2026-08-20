@@ -13,6 +13,7 @@ import {
   type FeedPage,
   type SharedEntry,
 } from '../services/circle'
+import { markResponsesSeen, markShared } from '../storage/circle-notice'
 import { NoAccount } from './ShareScreen'
 import type { Route } from '../navigation/routes'
 import './CircleScreen.css'
@@ -34,8 +35,11 @@ type CircleScreenProps = {
 
 type Volet = 'flux' | 'partages'
 
-export function CircleScreen({ navigate }: CircleScreenProps) {
-  const [volet, setVolet] = useState<Volet>('flux')
+export function CircleScreen({
+  navigate,
+  volet: initial = 'flux',
+}: CircleScreenProps & { volet?: Volet }) {
+  const [volet, setVolet] = useState<Volet>(initial)
 
   return (
     <section className="screen">
@@ -373,10 +377,19 @@ function MyShares({ navigate }: CircleScreenProps) {
   useEffect(() => {
     let cancelled = false
     readMyShares()
-      .then((result) => {
+      .then(async (result) => {
         if (cancelled) return
         setSansCompte(result === null)
         setEntrees(result)
+        if (result === null || result.length === 0) return
+
+        // Vu veut dire affiche. La date retenue est celle de la reponse la plus
+        // recente reellement rendue a l'ecran, pas celle du chargement : marquer
+        // « lu » sur une lecture qui n'a rien affiche ferait disparaitre le bandeau
+        // sans que personne n'ait rien lu.
+        await markShared()
+        const dates = result.flatMap((entree) => entree.reponses.map((r) => r.recueLe))
+        if (dates.length > 0) await markResponsesSeen(dates.reduce((a, b) => (a > b ? a : b)))
       })
       .catch((cause: unknown) => {
         if (cancelled) return
@@ -395,7 +408,7 @@ function MyShares({ navigate }: CircleScreenProps) {
 
       {entrees !== null && entrees.length === 0 && (
         <Card>
-          <p>Tu n&apos;as encore rien partagé.</p>
+          <p>Tu n’as encore rien partagé.</p>
           <div className="screen__actions">
             <Button onClick={() => navigate('partage')}>Partager une entrée</Button>
           </div>
