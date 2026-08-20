@@ -36,3 +36,26 @@ export const MAX_RESPONSES_PER_ENTRY = 3
  * de soi, alors que ce qui aide est d'etre lu et de le savoir.
  */
 export const RESPONSE_MAX_LENGTH = 1000
+
+/**
+ * Motifs de signalement — liste fermee, comme les tags, et pour la meme raison.
+ *
+ * Pas de texte libre. Un motif ecrit a la main atterrit tel quel dans la file de
+ * moderation : il y transporterait des noms, des lieux, des details que personne
+ * n'a demandes, sur un contenu deja sensible. Quatre motifs suffisent a decider
+ * quoi regarder en premier, et c'est tout ce qu'on demande a un motif.
+ */
+export const REPORT_REASONS = [
+  { id: 'coordonnees', label: 'On y donne ou demande des coordonnées' },
+  { id: 'agressif', label: 'Le ton est blessant ou agressif' },
+  { id: 'inquietant', label: 'Cette personne semble en danger' },
+  { id: 'hors-sujet', label: 'Ça n’a rien à faire ici' },
+] as const
+
+export type ReportReason = (typeof REPORT_REASONS)[number]['id']
+
+const REASON_IDS: ReadonlySet<string> = new Set(REPORT_REASONS.map((reason) => reason.id))
+
+export function isReportReason(value: unknown): value is ReportReason {
+  return typeof value === 'string' && REASON_IDS.has(value)
+}

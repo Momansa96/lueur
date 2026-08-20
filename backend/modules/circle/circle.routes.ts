@@ -10,10 +10,20 @@
 import { Router, type Request } from 'express'
 import type { Pool } from 'pg'
 import { isAffinityTag, parseAffinityTags } from '../../../shared/affinity-tags.js'
-import { RESPONSE_MAX_LENGTH, SHARED_BODY_MAX_LENGTH } from '../../../shared/circle.js'
+import {
+  RESPONSE_MAX_LENGTH,
+  SHARED_BODY_MAX_LENGTH,
+  isReportReason,
+} from '../../../shared/circle.js'
 import { findSession } from '../accounts/accounts.service.js'
 import { SESSION_COOKIE, readCookie } from '../accounts/session-cookie.js'
-import { readFeed, readMyEntries, respondToEntry, shareEntry } from './circle.service.js'
+import {
+  readFeed,
+  readMyEntries,
+  reportContent,
+  respondToEntry,
+  shareEntry,
+} from './circle.service.js'
 import { parseSharedDay } from './shared-day.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -208,6 +218,50 @@ export function circleRouter(options: CircleOptions): Router {
       }
       response.status(200).json({ entrees: await readMyEntries(options.pool, authorId) })
     })().catch(() => response.status(500).json({ erreur: 'Lecture impossible.' }))
+  })
+
+  router.post('/cercle/signalements', (request, response) => {
+    void (async () => {
+      const corps = (request.body ?? {}) as Record<string, unknown>
+      const cible = corps['cible']
+      const id = typeof corps['id'] === 'string' ? corps['id'] : ''
+      if ((cible !== 'entree' && cible !== 'reponse') || !UUID.test(id)) {
+        response.status(400).json({ erreur: 'Cible de signalement invalide.' })
+        return
+      }
+      // Motif pris dans une liste fermee : un motif ecrit a la main atterrirait
+      // tel quel dans la file de moderation, avec ce qu'il transporte.
+      if (!isReportReason(corps['motif'])) {
+        response.status(400).json({ erreur: 'Motif inconnu.' })
+        return
+      }
+
+      const reporterId = await currentAccount(request)
+      if (reporterId === null) {
+        response.status(401).json({ erreur: 'Aucune session.' })
+        return
+      }
+
+      const resultat = await reportContent(options.pool, {
+        reporterId,
+        targetKind: cible,
+        targetId: id,
+        reason: corps['motif'],
+      })
+      if (resultat === 'introuvable') {
+        response.status(404).json({ erreur: 'Ce contenu n est plus la.' })
+        return
+      }
+      // 200 dans les deux cas restants : la personne a signale, et elle n'a pas a
+      // savoir si sa premiere tentative avait abouti. Le message, lui, ne ment pas.
+      response.status(200).json({
+        decision: resultat,
+        message:
+          resultat === 'deja'
+            ? 'Tu avais deja signale ce contenu. Il est dans la file.'
+            : 'C est signale. Une personne le relira, aussi vite que possible.',
+      })
+    })().catch(() => response.status(500).json({ erreur: 'Signalement impossible.' }))
   })
 
   return router

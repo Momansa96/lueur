@@ -397,3 +397,40 @@ export async function readMyEntries(pool: Pool, authorId: string): Promise<MyEnt
     reponses: row.reponses ?? [],
   }))
 }
+
+export type ReportRequest = {
+  readonly reporterId: string
+  readonly targetKind: 'entree' | 'reponse'
+  readonly targetId: string
+  readonly reason: string
+}
+
+/**
+ * Ce qu'il advient d'un signalement.
+ *
+ * `deja` n'est pas une erreur : la personne a bien signale, une seconde fois. Le
+ * lui dire est plus honnete que de faire semblant d'enregistrer — et une seconde
+ * ligne ne doit pas peser deux fois dans la file, sinon la file se pilote depuis
+ * l'exterieur.
+ */
+export type ReportResult = 'enregistre' | 'deja' | 'introuvable'
+
+export async function reportContent(pool: Pool, demande: ReportRequest): Promise<ReportResult> {
+  // La cible est verifiee : un signalement sur rien remplit la file de lignes
+  // qu'aucune personne ne peut traiter, et fausse le compteur de saturation.
+  const table = demande.targetKind === 'entree' ? 'journal_entries' : 'responses'
+  const cible = await pool.query(`select 1 from ${table} where id = $1`, [demande.targetId])
+  if (cible.rowCount === 0) return 'introuvable'
+
+  try {
+    await pool.query(
+      `insert into reports (reporter_id, target_kind, target_id, reason)
+       values ($1, $2, $3, $4)`,
+      [demande.reporterId, demande.targetKind, demande.targetId, demande.reason]
+    )
+    return 'enregistre'
+  } catch (cause) {
+    if (uniqueViolation(cause, 'reports_unique_par_signaleur')) return 'deja'
+    throw cause
+  }
+}

@@ -608,3 +608,141 @@ suite('reponses de soutien', () => {
     expect(mes.entrees[0]?.reponses).toHaveLength(0)
   })
 })
+
+const SIGNALEMENTS = 'test_circle_signalements'
+
+suite('signalements', () => {
+  let pool: Pool
+  let server: Server
+  let base: string
+
+  beforeAll(async () => {
+    pool = testPool(SIGNALEMENTS)
+    await resetSchema(pool, SIGNALEMENTS)
+    await migrate(pool)
+    server = createServer(createApp({ pool, words: FRENCH_WORDS, secureCookies: false }))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
+  })
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error === undefined ? resolve() : reject(error)))
+    })
+    await pool.end()
+  })
+
+  const compte = async (): Promise<{ cookie: string; id: string }> => {
+    const response = await fetch(`${base}/comptes`, { method: 'POST' })
+    const cookie = (response.headers.getSetCookie()[0] as string).split(';')[0] as string
+    const code = ((await response.json()) as { code: string }).code
+    const prefix = code.split('-')[1] as string
+    const found = await pool.query<{ id: string }>(
+      'select id from accounts where recovery_prefix = $1',
+      [prefix]
+    )
+    return { cookie, id: found.rows[0]?.id as string }
+  }
+
+  const poser = async (authorId: string): Promise<string> => {
+    const written = await pool.query<{ id: string }>(
+      `insert into journal_entries (author_id, body, tags, shared_day, status)
+       values ($1, 'entree signalable', array['isolement'], current_date, 'publie') returning id`,
+      [authorId]
+    )
+    return written.rows[0]?.id as string
+  }
+
+  const signaler = (cookie: string, corps: Record<string, unknown>) =>
+    fetch(`${base}/cercle/signalements`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(corps),
+    })
+
+  it('exige une session', async () => {
+    const auteur = await compte()
+    const entree = await poser(auteur.id)
+    const response = await signaler('', { cible: 'entree', id: entree, motif: 'agressif' })
+    expect(response.status).toBe(401)
+  })
+
+  it('refuse un motif hors de la liste fermee', async () => {
+    // Un motif ecrit a la main atterrirait tel quel dans la file de moderation,
+    // avec les noms et les lieux qu'il transporte.
+    const auteur = await compte()
+    const signaleur = await compte()
+    const entree = await poser(auteur.id)
+    const response = await signaler(signaleur.cookie, {
+      cible: 'entree',
+      id: entree,
+      motif: 'il habite en face de chez moi a Porto-Novo',
+    })
+    expect(response.status).toBe(400)
+  })
+
+  it('refuse un signalement sur un contenu qui n existe pas', async () => {
+    // Sinon la file se remplit de lignes qu'aucune personne ne peut traiter, et le
+    // compteur de saturation devient faux.
+    const signaleur = await compte()
+    const response = await signaler(signaleur.cookie, {
+      cible: 'entree',
+      id: '00000000-0000-4000-8000-000000000000',
+      motif: 'agressif',
+    })
+    expect(response.status).toBe(404)
+  })
+
+  it('enregistre le signalement, et ne le compte qu une fois', async () => {
+    const auteur = await compte()
+    const signaleur = await compte()
+    const entree = await poser(auteur.id)
+
+    const premier = await signaler(signaleur.cookie, {
+      cible: 'entree',
+      id: entree,
+      motif: 'inquietant',
+    })
+    expect(premier.status).toBe(200)
+    expect(await premier.json()).toMatchObject({ decision: 'enregistre' })
+
+    const second = await signaler(signaleur.cookie, {
+      cible: 'entree',
+      id: entree,
+      motif: 'agressif',
+    })
+    expect(second.status).toBe(200)
+    expect(await second.json()).toMatchObject({ decision: 'deja' })
+
+    const lignes = await pool.query<{ n: number }>(
+      'select count(*)::int as n from reports where target_id = $1',
+      [entree]
+    )
+    expect(lignes.rows[0]?.n).toBe(1)
+  })
+
+  it('signale aussi une reponse', async () => {
+    const auteur = await compte()
+    const oreille = await compte()
+    const signaleur = await compte()
+    const entree = await poser(auteur.id)
+    const reponse = await pool.query<{ id: string }>(
+      `insert into responses (entry_id, author_id, body, slot, status)
+       values ($1, $2, 'une reponse deplacee', 1, 'publie') returning id`,
+      [entree, oreille.id]
+    )
+
+    const response = await signaler(signaleur.cookie, {
+      cible: 'reponse',
+      id: reponse.rows[0]?.id,
+      motif: 'agressif',
+    })
+    expect(response.status).toBe(200)
+
+    const ligne = await pool.query<{ target_kind: string }>(
+      'select target_kind from reports where target_id = $1',
+      [reponse.rows[0]?.id]
+    )
+    expect(ligne.rows[0]?.target_kind).toBe('reponse')
+  })
+})

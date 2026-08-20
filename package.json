@@ -13,7 +13,8 @@
     "types:function": "tsc --ignoreConfig --noEmit --module nodenext --moduleResolution nodenext --target es2023 --types node --skipLibCheck --verbatimModuleSyntax api/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "migrate": "tsx backend/data/migrate-cli.ts"
+    "migrate": "tsx backend/data/migrate-cli.ts",
+    "purge": "tsx backend/modules/circle/purge-cli.ts"
   },
   "dependencies": {
     "express": "^5.2.1",

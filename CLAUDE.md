@@ -20,9 +20,11 @@ installable, couche IndexedDB avec migrations, CI GitHub Actions.
 **Jalon 4 en cours, côté serveur** : la liste fermée des tags d'affinité est arrêtée
 (`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
 `backend/modules/circle/` porte le partage (avec le garde-fou de crise en travers du
-chemin), le flux paginé et filtré par thème, les réponses de soutien et ce que chacun
-retrouve de ses propres partages. **Rien de tout cela n'a encore d'écran** : le J4 n'est
-pas livrable tant que l'application ne l'appelle pas.
+chemin), le flux paginé et filtré par thème, les réponses de soutien, les signalements et
+ce que chacun retrouve de ses propres partages. La purge à 90 jours existe en
+`npm run purge`, mais **rien ne la déclenche toute seule** — voir `DEPLOIEMENT.md`.
+**Rien de tout cela n'a encore d'écran** : le J4 n'est pas livrable tant que l'application
+ne l'appelle pas.
 
 **Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
 implémentation, appelée par le client pour le retour immédiat et par le serveur comme
@@ -186,6 +188,7 @@ npm run types:function # compile api/index.ts comme Vercel le fait (nodenext).
                        # pas en ligne alors que tsc -b reste vert. Voir DEPLOIEMENT.md.
 
 npm run migrate        # applique les migrations Postgres sur DATABASE_URL
+npm run purge          # supprime le contenu partage de plus de 90 jours (jamais un compte)
 
 npm test               # suite complète, une fois
 npm run test:watch     # mode veille

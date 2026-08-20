@@ -125,6 +125,24 @@ npm run migrate
 rien au second passage, et **sort en code 1** si `DATABASE_URL` manque ou si une
 migration échoue. Un échec de migration ne doit jamais passer inaperçu.
 
+### La purge du contenu partagé
+
+`npm run purge` supprime les entrées partagées de plus de 90 jours et les réponses qui
+y sont attachées. Elle ne touche **ni les comptes, ni le journal local, ni la trace des
+signaux** — `crisis_flags` et `reports` survivent volontairement à leur cible, sinon la
+purge effacerait du compteur de saturation ce qui n'a jamais été relu (D-005).
+
+Elle affiche ce qu'elle a supprimé, et sort en code 1 sur échec :
+
+```sh
+DATABASE_URL="…" npm run purge
+# Purge a 90 jours : 3 entree(s) et 5 reponse(s) supprimees. Aucun compte touche.
+```
+
+**Rien ne la déclenche automatiquement à ce jour.** La brancher sur une tâche planifiée
+(cron Vercel) modifie le déploiement de production : c'est une décision à prendre, pas un
+effet de bord d'un commit. À trancher avant l'ouverture — d'ici là elle se joue à la main.
+
 ### Les tests qui parlent à une vraie base
 
 Les tests d'intégration sont ignorés tant que `TEST_DATABASE_URL` n'est pas défini —
