@@ -1,0 +1,145 @@
+/*
+ * L'allumage. Voir Splash.tsx pour ce que la sequence raconte.
+ *
+ * Trois retards, un seul mouvement chacun : la lumiere, le cercle, le nom. Rien ne
+ * rebondit, rien ne clignote - la decompression de la courbe fait le reste.
+ */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--lueur-background);
+  transition: opacity 400ms ease-out;
+}
+
+/* Pendant l'effacement, le voile ne prend plus les touchers : un appui a cet
+   instant vise deja l'accueil, qui est rendu derriere et pret. */
+.splash--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash__mark {
+  position: relative;
+  display: inline-flex;
+}
+
+/*
+ * Le halo, c'est-a-dire la lumiere que le point repand.
+ *
+ * Radial et non lineaire, comme la lueur d'ambiance de la page : la charte exclut
+ * le degrade lineaire, pas une source ponctuelle - qui est le sujet du nom.
+ */
+.splash__mark::before {
+  content: '';
+  position: absolute;
+  inset: -74px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(232 185 106 / 22%) 0%,
+    rgb(232 185 106 / 8%) 42%,
+    transparent 70%
+  );
+  animation: splash-bloom 760ms ease-out both;
+}
+
+/* Le point d'or : la premiere chose allumee, avant tout le reste. */
+.splash__mark .logo > circle {
+  animation: splash-light 460ms ease-out both;
+}
+
+/*
+ * Les trois presences, qui glissent d'un tiers de tour et se posent.
+ *
+ * Le decalage vient du dessin lui-meme (RING_ARC, passe en --splash-arc) : un tiers
+ * exact, donc chaque arc s'arrete a la place du suivant. Une autre valeur ferait
+ * atterrir le cercle de travers, ce qui ne se verrait qu'a l'oeil.
+ *
+ * Ce selecteur suppose la structure du logo - les arcs dans un `g`, le point en
+ * enfant direct. C'est un couplage assume, tenu par Splash.test.tsx.
+ */
+.splash__mark .logo g circle {
+  animation: splash-ring 780ms 200ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+
+.splash__name {
+  font-family: var(--lueur-font-display);
+  font-size: 1.7rem;
+  letter-spacing: 0.14em;
+  color: var(--lueur-text);
+  animation: splash-name 560ms 460ms ease-out both;
+}
+
+@keyframes splash-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-light {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-ring {
+  from {
+    opacity: 0;
+    stroke-dashoffset: var(--splash-arc);
+  }
+
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes splash-name {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * Mouvement refuse : la marque est deja posee, tout de suite.
+ *
+ * La regle globale de theme.css annule les durees mais pas les retards : sans ce
+ * bloc, le nom resterait invisible jusqu'a sa 460e milliseconde, c'est-a-dire
+ * jusqu'a l'effacement du voile. On aurait respecte le reglage en montrant un
+ * ecran a moitie vide.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .splash__mark::before,
+  .splash__mark .logo > circle,
+  .splash__mark .logo g circle,
+  .splash__name {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    stroke-dashoffset: 0;
+  }
+}

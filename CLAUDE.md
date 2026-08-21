@@ -4,52 +4,62 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du dépôt
 
-**Jalon 2 sur `develop`** (19 août 2026) : backend Express dans `backend/`, exposé en
-fonction Vercel par `api/index.ts`, migrations Postgres (v2), comptes anonymes, code de
-récupération à six mots, type de profil (D-004). Écrans `Account` et `Recovery`. Le chemin
-complet est éprouvé contre un vrai Postgres — voir `docs/DEPLOIEMENT.md` pour la base
-locale.
+**La production porte tout le code applicatif de `develop`** depuis la promotion du
+20 août 2026 : `main` = `a670094`. Production : <https://lueur-seven.vercel.app/>. Le
+paquet servi a été vérifié identique au `npm run build` local ce jour-là — jusqu'à
+l'empreinte de l'icône PWA.
 
-**Production** : <https://lueur-seven.vercel.app/>, alimentée par `main`, donc encore au
-**jalon 1** — l'application locale complète et livrable seule, sans compte ni serveur. Six
-écrans routés par `src/App.tsx`, schéma IndexedDB en v2, export et suppression totale.
+Seul le SHA de `main` est consigné ici, et c'est volontaire : il ne bouge qu'à une
+promotion, donc il reste vrai. Épingler celui de `develop` produirait une ligne fausse dès
+le commit suivant.
 
-Rappel du jalon 0 (15 août 2026), toujours valable : Vite + React + TypeScript, PWA
-installable, couche IndexedDB avec migrations, CI GitHub Actions.
+**Jalons 0 à 5 livrés, jalon 6 en cours.** Ce qui suit dit ce qui tourne, pas ce qui est
+prévu : le découpage est dans `PLAN_DE_DEVELOPPEMENT.md`.
 
-**Jalon 4, de bout en bout** : la liste fermée des tags d'affinité est arrêtée
-(`shared/affinity-tags.ts`, D-006) — quinze états, un à trois par entrée, sans texte libre.
-`backend/modules/circle/` porte le partage, le flux paginé et filtré par thème, les
-réponses de soutien, les signalements et ce que chacun retrouve de ses propres partages.
-Côté application, `ShareScreen` et `CircleScreen` (onglet **Cercle**, et la route
-`partages` qui ouvre le même écran sur l'autre volet), avec `src/services/circle.ts` pour
-seul point de contact réseau. L'accueil annonce les réponses reçues — **il n'appelle le
-serveur que si cet appareil a déjà partagé**, et l'appel rend deux nombres, jamais les
-textes. La purge à 90 jours existe en
-`npm run purge`, mais **rien ne la déclenche toute seule** — voir `DEPLOIEMENT.md`.
+### Ce qui tourne
+
+**Socle (J0)** — Vite + React + TypeScript, PWA installable, couche IndexedDB avec
+migrations (**schéma v2**), CI GitHub Actions à trois jobs. 289 tests passent, 110 sont
+ignorés faute de `TEST_DATABASE_URL` (intégration Postgres).
+
+**Cœur local (J1)** — check-in d'humeur, journal guidé, tableau de bord, export et
+suppression totale. Douze écrans, treize routes dans `src/App.tsx`. **Livrable seul, sans
+compte ni serveur** : c'est le repli du projet.
+
+**Compte anonyme (J2)** — backend Express dans `backend/`, exposé en fonction Vercel par
+`api/index.ts`. Comptes anonymes, code de récupération à six mots (D-003), type de profil
+(D-004). Écrans `Account` et `Recovery`.
+
+**Sécurité du contenu (J3)** — le filtrage vit dans `shared/content-filter/`, une seule
+implémentation et **deux appelants réels** : `src/services/circle.ts` pour le retour
+immédiat, `backend/modules/circle/circle.service.ts` comme autorité — le serveur ne fait
+jamais confiance au verdict du client. Le journal privé n'est jamais inspecté (D-001).
+Les deux ressources d'aide affichées ont été obtenues et composées, et sont consignées
+dans `RESSOURCE_D_AIDE.md`.
 
 **Le garde-fou tourne sur l'appareil et n'envoie rien** (D-007) : sur un signal de risque,
 la ressource d'aide s'affiche et le texte ne quitte pas le téléphone — c'est ce qui la rend
-visible hors ligne. Le contrôle serveur reste l'autorité pour ce qui lui parvient, c'est-à-dire
-pour les applications installées dont le filtre a pris du retard.
+visible hors ligne. Le contrôle serveur reste l'autorité pour ce qui lui parvient,
+c'est-à-dire pour les applications installées dont le filtre a pris du retard.
 
-**Jalon 3** : le filtrage de contenu vit dans `shared/content-filter/` — une seule
-implémentation, appelée par le client pour le retour immédiat et par le serveur comme
-autorité. Il n'a **aucun appelant en production** pour l'instant, et c'est normal : ses deux
-appelants sont le garde-fou de crise (bloqué par le numéro d'aide) et le partage au cercle
-(J4). Le journal privé n'est jamais inspecté (D-001).
+**Cercle (J4)** — la liste fermée des tags d'affinité est arrêtée (`shared/affinity-tags.ts`,
+D-006) : quinze états, un à trois par entrée, sans texte libre. `backend/modules/circle/`
+porte le partage, le flux paginé et filtré par thème, les réponses de soutien, les
+signalements et ce que chacun retrouve de ses propres partages. Côté application,
+`ShareScreen` et `CircleScreen` (onglet **Cercle**, et la route `partages` qui ouvre le
+même écran sur l'autre volet), avec `src/services/circle.ts` pour seul point de contact
+réseau. L'accueil annonce les réponses reçues — **il n'appelle le serveur que si cet
+appareil a déjà partagé**, et l'appel rend deux nombres, jamais les textes.
 
-Le schéma Postgres du contenu partagé est posé en **migration v3** (`journal_entries`,
-`crisis_flags`), **v4** (`reports`, `push_subscriptions`, rôle de modération), **v5**
-(tags d'affinité, jour local de partage, `responses`), **v6** (une réponse par personne et
-par entrée) et **v7** (`consents` : preuve du consentement, avec sa version). `crisis_flags` vise une entrée **ou**
-une réponse, et sa trace survit volontairement à la purge à 90 jours.
+**Rappels (J5)** — rappel **dans l'application seulement**, décidé à chaque affichage de
+l'accueil (`src/utils/reminder.ts`). **Web Push n'est pas implémenté** : la table
+`push_subscriptions` existe depuis la v4 mais **aucun code ne la lit ni ne l'écrit**. Ne
+pas la prendre pour une fonctionnalité livrée.
 
-Trois garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
-moment d'écrire : un partage par jour local et par personne, trois réponses par entrée, une
-réponse par personne et par entrée. Le `where status <> 'bloque'` de ces index n'est pas un
-détail — c'est ce qui empêche qu'une entrée bloquée coûte sa journée à son auteur, et que
-des réponses inacceptables ferment une entrée à toute réponse utile.
+**Pré-lancement (J6, en cours)** — les textes légaux sont écrits et versionnés
+(`src/data/legal.ts`), le consentement est recueilli à la création du compte et enregistré
+avec sa version (D-008). Les **mentions légales manquent** — identité de l'éditeur et
+contact — et elles doivent exister avant tout test avec de vraies personnes.
 
 **L'outil de modération existe** : `backend/modules/moderation/`, rendu par le serveur à
 `/api/moderation`, sans une ligne de JavaScript ni un octet ajouté au paquet de
@@ -63,28 +73,59 @@ affichée sur l'écran de profil depuis le J2 (D-004). Une relecture ne se « ma
 pas : les deux seules sorties sont de transmettre la réponse ou de la masquer, parce
 qu'une réponse laissée en revue n'est jamais arrivée à son destinataire.
 
-**Jalon 6 commencé** : les textes légaux sont écrits et versionnés (`src/data/legal.ts`),
-le consentement est recueilli à la création du compte et enregistré avec sa version (D-008).
-Les **mentions légales manquent** — identité de l'éditeur et contact — et elles doivent
-exister avant tout test avec de vraies personnes.
+### La base
 
-La base de production a été migrée jusqu'à la **v4** le 19 août 2026. Les **v5 et v6
-restent à appliquer** (`npm run migrate` sur l'URL Neon) : rien ne les lit encore depuis
-l'application, mais le cercle ne fonctionnera pas sans elles.
+Migrations **v1 à v7**, et **toutes sont appliquées en production** : la v7 a été vérifiée
+le 20 août 2026 en enregistrant puis en relisant un consentement réel en ligne. Comme les
+migrations s'appliquent en séquence, cette vérification vaut pour les précédentes.
 
-Le reste du J3 est tenu par le numéro d'aide, voir « Les deux seules choses qui arrêtent le
-développement ».
+- **v3** `journal_entries`, `crisis_flags` · **v4** `reports`, `push_subscriptions`, rôle
+  de modération · **v5** tags d'affinité, jour local de partage, `responses` · **v6** une
+  réponse par personne et par entrée · **v7** `consents`, preuve du consentement avec sa
+  version.
+- `crisis_flags` vise une entrée **ou** une réponse, et sa trace survit volontairement à la
+  purge à 90 jours.
+
+Trois garanties du J4 tiennent à des **index uniques partiels**, pas à un comptage relu au
+moment d'écrire : un partage par jour local et par personne, trois réponses par entrée, une
+réponse par personne et par entrée. Le `where status <> 'bloque'` de ces index n'est pas un
+détail — c'est ce qui empêche qu'une entrée bloquée coûte sa journée à son auteur, et que
+des réponses inacceptables ferment une entrée à toute réponse utile.
+
+**La purge à 90 jours existe en `npm run purge`, mais rien ne la déclenche toute seule.**
+C'est une décision en attente, pas un oubli — voir `DEPLOIEMENT.md`.
+
+### L'apparence
 
 **L'identité visuelle est la nuit, et il n'y a qu'un thème** (D-009) : bleu de nuit, l'or
 comme lumière *et* comme action, la lavande pour ce qui vient des autres. Le réglage
-clair/sombre du système n'est plus consulté. Voir `docs/CHARTE_GRAPHIQUE.md` — et son
-point ouvert : **la lisibilité en plein soleil est à vérifier pendant le test en groupe
-fermé**, c'est le seul argument sérieux contre le thème unique.
+clair/sombre du système n'est plus consulté. Voir `docs/CHARTE_GRAPHIQUE.md` — et son point
+ouvert : **la lisibilité en plein soleil est à vérifier pendant le test en groupe fermé**,
+c'est le seul argument sérieux contre le thème unique.
 
-**Le paquet pèse 85,15 ko compressés** (82,15 de JS, 3,00 de CSS), dont l'essentiel vient
+**Le lancement joue l'allumage** (D-010, `src/components/Splash.tsx`) : un voile plein
+écran où le point d'or s'allume, où les trois présences glissent d'un tiers de tour et se
+posent, où le nom arrive — 1,05 s, puis il s'efface et se démonte. Il n'attend rien,
+l'application est prête derrière lui, et il ne joue qu'au chargement de la page. C'est la
+**deuxième et dernière** animation du produit, avec la respiration de la lueur.
+
+**Le paquet pèse 85,70 ko compressés** (82,40 de JS, 3,30 de CSS), dont l'essentiel vient
 des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
-fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit sur
-la zone cible.
+fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit
+sur la zone cible.
+
+### Ce qui bloque, et ce qui traîne
+
+- **Les mentions légales** — identité de l'éditeur, adresse de contact publique, statut de
+  la démarche APDP. **Bloquant avant tout test avec de vraies personnes.**
+- **Un compte de sonde orphelin en production**, créé le 20 août 2026 sans conserver sa
+  réponse : ni cookie, ni code, donc impossible à supprimer autrement qu'en base. Aucun
+  contenu, aucun consentement.
+- **Le mot de passe Neon a transité par une conversation** : il est compromis et doit être
+  remplacé, pas surveillé (console Neon, puis `DATABASE_URL` sur Vercel, puis
+  **redéploiement**).
+- La déclaration de purge automatique, les courriels au CNHU et à l'ABMS, l'appel de nuit
+  au CNHU, la gratuité du 7344 depuis Celtiis.
 
 Projet personnel, dépôt GitHub privé `Momansa96/lueur`. Deux branches : `develop`, où l'on
 commite directement, et `main` = production. Voir « Manière de développer ».

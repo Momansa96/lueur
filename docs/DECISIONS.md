@@ -7,6 +7,44 @@ Une décision consignée ici prime sur le cahier des charges v1.0 quand les deux
 
 ---
 
+## D-010 — L'allumage, et la deuxième animation du produit
+
+**Date** : 21 août 2026 · **Statut** : retenue
+
+Le lancement affiche un **voile plein écran** qui joue la marque : le point d'or s'allume,
+les trois présences glissent d'un tiers de tour et se posent autour, le nom arrive. 1,05 s,
+puis 0,4 s d'effacement, puis le voile se démonte. `src/components/Splash.tsx`, monté à
+côté de l'application dans `main.tsx`.
+
+**Pourquoi.** Ce que le lancement montrait jusqu'ici était un écran vide — le temps de lire
+les réglages en IndexedDB — puis l'application d'un coup. Une application qui s'ouvre sur
+du vide ne se présente pas : elle est déjà là quand on la regarde. L'ordre de la séquence
+est celui de la phrase du produit, la lueur d'abord et le cercle ensuite ; c'est la seule
+raison de la faire, et c'est aussi pourquoi elle n'a pas besoin de durer.
+
+**Ce que ça coûte, et l'engagement qu'on rouvre.** 0,55 ko compressés, et une ligne de la
+charte qui disait « une seule animation dans tout le produit ». Cette ligne protégeait
+quelque chose de réel — **rien ne clignote, rien ne célèbre, rien ne réclame** — et cette
+règle-là ne bouge pas : l'allumage ne récompense rien, n'annonce rien et ne se déclenche
+sur aucune action. Ce qui change est le compte, pas l'interdit. **Les arcs glissent et
+s'arrêtent, ils ne tournent pas** : un anneau qui tourne est un indicateur de chargement,
+exactement ce que le dessin de la marque s'interdit depuis le premier jour.
+
+**Ce qu'il ne fait pas.** Il n'attend rien : l'application est prête derrière lui, et il ne
+retarde aucune lecture. Il ne joue **qu'au chargement de la page**, jamais entre deux
+écrans — une marque qui se rejoue à chaque navigation est une marque qui se met devant son
+produit.
+
+**Sous `prefers-reduced-motion`.** La marque apparaît déjà posée et le voile part plus tôt
+(0,45 s au lieu de 1,05 s). Le démontage tient à des minuteries et non à la fin des
+animations, précisément parce que sous ce réglage aucune animation ne se termine — un voile
+plein écran qui reste serait une application morte au démarrage. Deux tests le vérifient,
+et tombent si l'une des deux minuteries disparaît.
+
+**Point ouvert.** Le voile est vu à chaque ouverture de la page. Sur un usage quotidien,
+1,5 s répétée peut devenir une friction ; c'est une observation à faire pendant le test en
+groupe fermé, pas un réglage à deviner maintenant.
+
 ## D-009 — La nuit, et un seul thème
 
 **Date** : 20 août 2026 · **Statut** : retenue
