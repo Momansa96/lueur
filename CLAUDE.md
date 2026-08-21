@@ -103,7 +103,13 @@ clair/sombre du système n'est plus consulté. Voir `docs/CHARTE_GRAPHIQUE.md` �
 ouvert : **la lisibilité en plein soleil est à vérifier pendant le test en groupe fermé**,
 c'est le seul argument sérieux contre le thème unique.
 
-**Le paquet pèse 85,15 ko compressés** (82,15 de JS, 3,00 de CSS), dont l'essentiel vient
+**Le lancement joue l'allumage** (D-010, `src/components/Splash.tsx`) : un voile plein
+écran où le point d'or s'allume, où les trois présences glissent d'un tiers de tour et se
+posent, où le nom arrive — 1,05 s, puis il s'efface et se démonte. Il n'attend rien,
+l'application est prête derrière lui, et il ne joue qu'au chargement de la page. C'est la
+**deuxième et dernière** animation du produit, avec la respiration de la lueur.
+
+**Le paquet pèse 85,70 ko compressés** (82,40 de JS, 3,30 de CSS), dont l'essentiel vient
 des motifs du filtrage embarqués dans l'application. C'est le prix d'un garde-fou qui
 fonctionne hors ligne, et il se surveille : la taille du paquet est une métrique produit
 sur la zone cible.

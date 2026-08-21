@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { Splash } from './components/Splash'
 import './theme/theme.css'
 
 const container = document.getElementById('root')
@@ -10,8 +11,12 @@ if (container === null) {
   )
 }
 
+// L'allumage est monte a cote de l'application, pas dedans : elle recouvre tous
+// les etats du demarrage - y compris l'ecran vide de la lecture des reglages et
+// l'ecran d'accueil du premier lancement - et se demonte toute seule ensuite.
 createRoot(container).render(
   <StrictMode>
+    <Splash />
     <App />
   </StrictMode>
 )

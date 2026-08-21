@@ -33,7 +33,15 @@ type LogoProps = {
 /** Circonference du cercle des arcs, pour decouper trois presences egales. */
 const RING_RADIUS = 8.6
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-const ARC = CIRCUMFERENCE / 3
+
+/**
+ * La longueur d'une presence, tiers de tour.
+ *
+ * Exportee parce que l'allumage (Splash) fait glisser les arcs d'exactement un
+ * tiers de tour avant de les poser : la valeur doit venir d'ici, sinon le jour ou
+ * le dessin change, l'animation atterrit a cote sans que rien ne le signale.
+ */
+export const RING_ARC = CIRCUMFERENCE / 3
 
 export function Logo({ size = 28, decorative = true }: LogoProps) {
   return (
@@ -54,7 +62,12 @@ export function Logo({ size = 28, decorative = true }: LogoProps) {
         // L'ouverture est en bas : c'est par la qu'on entre.
         transform="rotate(-118 12 12)"
       >
-        <circle cx="12" cy="12" r={RING_RADIUS} strokeDasharray={`${ARC * 0.62} ${ARC * 0.38}`} />
+        <circle
+          cx="12"
+          cy="12"
+          r={RING_RADIUS}
+          strokeDasharray={`${RING_ARC * 0.62} ${RING_ARC * 0.38}`}
+        />
       </g>
       <circle cx="12" cy="12" r="3.4" fill="var(--lueur-glow)" />
     </svg>

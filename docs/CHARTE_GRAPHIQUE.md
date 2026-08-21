@@ -106,11 +106,16 @@ la mauvaise réponse. **Une journée lourde est une information, pas une faute.*
 sélection est identique pour les cinq niveaux : il marque le choix, il ne note pas la
 journée.
 
-**Rien ne clignote, rien ne célèbre.** Une seule animation dans tout le produit : la
-respiration de la lueur, à 3,2 s — plus lent qu'une respiration au repos, ce qui la rend
-calmante plutôt qu'attentionnelle. Une pulsation rapide serait une alerte. Sous
-`prefers-reduced-motion`, elle reste allumée à pleine lumière : une lueur figée à
-mi-course serait un bug, pas un réglage respecté.
+**Rien ne clignote, rien ne célèbre.** Deux animations dans tout le produit, et aucune ne
+signale quoi que ce soit. La respiration de la lueur, à 3,2 s — plus lent qu'une
+respiration au repos, ce qui la rend calmante plutôt qu'attentionnelle. Une pulsation
+rapide serait une alerte. Et **l'allumage** au lancement, qui ne joue qu'une fois. Sous
+`prefers-reduced-motion`, la lueur reste allumée à pleine lumière et l'allumage montre une
+marque déjà posée : une lueur figée à mi-course serait un bug, pas un réglage respecté.
+
+Le compte est passé de une à deux le 21 août 2026, ce qui contredit une ligne que cette
+section annonçait comme immuable. Le raisonnement est en D-010 ; la règle qui tenait
+vraiment, elle, n'a pas bougé — **aucun mouvement ne récompense ni ne réclame**.
 
 **La série ne punit jamais.** Elle s'affiche à partir de deux jours et disparaît sans
 bruit ; elle ne retombe pas à zéro sous les yeux de quelqu'un qui revient après une
@@ -151,6 +156,11 @@ une partie du parc visé est un parc d'écrans usés.
 - **Ouverture** (`.hero`) — la lueur, le nom, une phrase, la promesse d'anonymat. **Réservée
   au premier lancement.** Une marque répétée en grand à chaque écran est une marque qui ne
   fait pas confiance à son produit.
+- **Allumage** (`.splash`) — le voile de lancement : le point d'or, puis les trois présences
+  qui glissent d'un tiers de tour exact et se posent, puis le nom. 1,05 s, puis 0,4 s
+  d'effacement. Les arcs **glissent et s'arrêtent**, ils ne tournent pas : un anneau qui
+  tourne est un indicateur de chargement, ce que la marque s'interdit. Il n'attend rien —
+  l'application est prête derrière lui.
 
 ---
 
@@ -205,6 +215,11 @@ a plus qu'un thème : deux valeurs conditionnelles décriraient un mode qui n'ex
 La refonte ajoute **1,06 ko compressés** au paquet — 84,09 → 85,15 ko, dont 0,54 ko de JS
 et 0,52 ko de CSS. Ce sont des jetons, trois SVG de dix lignes et deux composants. Aucune
 image, aucune police, aucune dépendance.
+
+L'allumage en ajoute **0,55 ko** — 85,15 → 85,70 ko (82,40 de JS, 3,30 de CSS), le 21 août
+2026. Il réutilise le logo au lieu de le redessiner, et son tiers de tour vient de la même
+constante que le dessin : c'est ce qui fait tenir la fonctionnalité en un composant et
+quatre `@keyframes`.
 
 La taille du paquet est une métrique produit sur la zone cible, et une refonte graphique
 n'est pas une raison de l'oublier.
